@@ -84,7 +84,21 @@ cat > "$OUTPUT_FILE" <<EOF
   "multi_sig": {
     "threshold": "3-of-5",
     "status": "pending"
-  }
+  },
+  "post_deploy_init": [
+    "carbon_oracle.initialize(admin)",
+    "verifier_registry.initialize(admin, native_xlm_sac_token)",
+    "verifier_registry.set_attestation_contract(admin, attestation)",
+    "lifecycle_tracker.initialize(admin)",
+    "lifecycle_tracker.set_carbon_oracle(admin, carbon_oracle)",
+    "lifecycle_tracker.set_product_registry(admin, product_registry)",
+    "attestation.initialize(admin)",
+    "attestation.set_product_registry(admin, product_registry)",
+    "attestation.set_verifier_registry(admin, verifier_registry)",
+    "greentag_cert.initialize(admin)",
+    "greentag_cert.set_product_registry(admin, product_registry)",
+    "greentag_cert.set_attestation_contract(admin, attestation)"
+  ]
 }
 EOF
 
@@ -99,7 +113,8 @@ echo "  2. For each contract, create a tx via Stellar Laboratory:"
 echo "     - Upload WASM (host function: upload_contract_wasm)"
 echo "     - Deploy contract (host function: create_contract)"
 echo "  3. Submit each transaction for multi-sig signing"
-echo "  4. After all contracts deployed, update .env with addresses"
-echo "  5. Run verification:  ./contracts/deploy-mainnet.sh --verify"
+echo "  4. Execute all post_deploy_init calls in $OUTPUT_FILE via multi-sig"
+echo "  5. After all contracts deployed and wired, update .env with addresses"
+echo "  6. Run verification:  ./contracts/deploy-mainnet.sh --verify"
 echo ""
 echo "=== Mainnet deployment manifest generated ==="
