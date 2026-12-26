@@ -14,6 +14,8 @@ pub const ATTESTATION_QUORUM: u32 = 3;
 pub const ATTESTATION_ESCALATION_QUORUM: u32 = 5;
 pub const COOLDOWN_PERIOD: u64 = 2 * 24 * 60 * 60; // 2 days in seconds
 pub const REPUTATION_DECAY_INTERVAL: u64 = 30 * 24 * 60 * 60; // 30 days
+pub const PERSISTENT_TTL_THRESHOLD: u32 = 100_000;
+pub const PERSISTENT_TTL_BUMP: u32 = 500_000;
 
 pub fn max_owner_products(_env: &Env) -> u32 {
     MAX_OWNER_PRODUCTS

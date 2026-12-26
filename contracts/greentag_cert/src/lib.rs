@@ -168,8 +168,7 @@ impl GreenTagCertContract {
         env: Env,
         product_id: u64,
     ) -> Vec<CertificateRecord> {
-        let index = Self::product_certificates(&env);
-        let ids = index.get(product_id).unwrap_or(Vec::new(&env));
+        let ids = Self::product_certificate_ids(&env, product_id);
         let mut results = Vec::new(&env);
         for id in ids.iter() {
             if let Some(record) = Self::load_certificate(&env, id) {
@@ -183,8 +182,7 @@ impl GreenTagCertContract {
         env: Env,
         issuer: Address,
     ) -> Vec<CertificateRecord> {
-        let index = Self::issuer_certificates(&env);
-        let ids = index.get(issuer).unwrap_or(Vec::new(&env));
+        let ids = Self::issuer_certificate_ids(&env, &issuer);
         let mut results = Vec::new(&env);
         for id in ids.iter() {
             if let Some(record) = Self::load_certificate(&env, id) {
@@ -209,63 +207,76 @@ impl GreenTagCertContract {
         env.storage().instance().set(&"next_id", &id);
     }
 
-    fn certificates(env: &Env) -> soroban_sdk::Map<u64, CertificateRecord> {
-        env.storage()
-            .instance()
-            .get(&"certificates")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_certificates(env: &Env, map: &soroban_sdk::Map<u64, CertificateRecord>) {
-        env.storage().instance().set(&"certificates", map);
-    }
-
     fn load_certificate(env: &Env, id: u64) -> Option<CertificateRecord> {
-        let map = Self::certificates(env);
-        map.get(id)
+        let key = (symbol_short!("cert"), id);
+        let item = env.storage().persistent().get(&key);
+        if item.is_some() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        item
     }
 
     fn save_certificate(env: &Env, id: u64, record: &CertificateRecord) {
-        let mut map = Self::certificates(env);
-        map.set(id, record.clone());
-        Self::set_certificates(env, &map);
+        let key = (symbol_short!("cert"), id);
+        env.storage().persistent().set(&key, record);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 
-    fn product_certificates(env: &Env) -> soroban_sdk::Map<u64, Vec<u64>> {
-        env.storage()
-            .instance()
-            .get(&"product_certificates")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_product_certificates(env: &Env, map: &soroban_sdk::Map<u64, Vec<u64>>) {
-        env.storage().instance().set(&"product_certificates", map);
+    fn product_certificate_ids(env: &Env, product_id: u64) -> Vec<u64> {
+        let key = (symbol_short!("p_certs"), product_id);
+        let ids = env.storage().persistent().get(&key).unwrap_or(Vec::new(env));
+        if !ids.is_empty() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        ids
     }
 
     fn add_to_product_index(env: &Env, product_id: u64, cert_id: u64) {
-        let mut map = Self::product_certificates(env);
-        let mut ids = map.get(product_id).unwrap_or(Vec::new(env));
+        let key = (symbol_short!("p_certs"), product_id);
+        let mut ids = Self::product_certificate_ids(env, product_id);
         ids.push_back(cert_id);
-        map.set(product_id, ids);
-        Self::set_product_certificates(env, &map);
+        env.storage().persistent().set(&key, &ids);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 
-    fn issuer_certificates(env: &Env) -> soroban_sdk::Map<Address, Vec<u64>> {
-        env.storage()
-            .instance()
-            .get(&"issuer_certificates")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_issuer_certificates(env: &Env, map: &soroban_sdk::Map<Address, Vec<u64>>) {
-        env.storage().instance().set(&"issuer_certificates", map);
+    fn issuer_certificate_ids(env: &Env, issuer: &Address) -> Vec<u64> {
+        let key = (symbol_short!("i_certs"), issuer.clone());
+        let ids = env.storage().persistent().get(&key).unwrap_or(Vec::new(env));
+        if !ids.is_empty() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        ids
     }
 
     fn add_to_issuer_index(env: &Env, issuer: &Address, cert_id: u64) {
-        let mut map = Self::issuer_certificates(env);
-        let mut ids = map.get(issuer.clone()).unwrap_or(Vec::new(env));
+        let key = (symbol_short!("i_certs"), issuer.clone());
+        let mut ids = Self::issuer_certificate_ids(env, issuer);
         ids.push_back(cert_id);
-        map.set(issuer.clone(), ids);
-        Self::set_issuer_certificates(env, &map);
+        env.storage().persistent().set(&key, &ids);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 }

@@ -130,12 +130,10 @@ impl ProductRegistryContract {
     }
 
     pub fn get_products_by_owner(env: Env, owner: Address) -> Vec<Product> {
-        let map = ProductsStore::owner_products(&env);
-        let ids = map.get(owner).unwrap_or(Vec::new(&env));
-        let products = ProductsStore::products(&env);
+        let ids = ProductsStore::owner_product_ids(&env, &owner);
         let mut result = Vec::new(&env);
         for id in ids.iter() {
-            if let Some(product) = products.get(id) {
+            if let Some(product) = ProductsStore::product(&env, id) {
                 result.push_back(product);
             }
         }

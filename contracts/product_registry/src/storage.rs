@@ -1,57 +1,68 @@
-use soroban_sdk::{Address, Env, Map, Vec};
+use soroban_sdk::{symbol_short, Address, Env, Symbol, Vec};
+
+use shared::constants::{PERSISTENT_TTL_BUMP, PERSISTENT_TTL_THRESHOLD};
 
 use crate::types::Product;
+
+const PROD_PREFIX: Symbol = symbol_short!("prod");
+const OWNER_PREFIX: Symbol = symbol_short!("own_prod");
 
 pub struct ProductsStore;
 
 impl ProductsStore {
-    pub fn products(env: &Env) -> Map<u64, Product> {
-        env.storage().instance().get(&"products").unwrap_or(Map::new(env))
-    }
-
-    pub fn set_products(env: &Env, products: &Map<u64, Product>) {
-        env.storage().instance().set(&"products", products);
-    }
-
     pub fn product(env: &Env, id: u64) -> Option<Product> {
-        let products = Self::products(env);
-        products.get(id)
+        let key = (PROD_PREFIX, id);
+        let item = env.storage().persistent().get(&key);
+        if item.is_some() {
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
+        }
+        item
     }
 
     pub fn set_product(env: &Env, id: u64, product: &Product) {
-        let mut products = Self::products(env);
-        products.set(id, product.clone());
-        Self::set_products(env, &products);
+        let key = (PROD_PREFIX, id);
+        env.storage().persistent().set(&key, product);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
     }
 
-    pub fn owner_products(env: &Env) -> Map<Address, Vec<u64>> {
-        env.storage().instance().get(&"owner_products").unwrap_or(Map::new(env))
-    }
-
-    pub fn set_owner_products(env: &Env, map: &Map<Address, Vec<u64>>) {
-        env.storage().instance().set(&"owner_products", map);
+    pub fn owner_product_ids(env: &Env, owner: &Address) -> Vec<u64> {
+        let key = (OWNER_PREFIX, owner.clone());
+        let ids = env.storage().persistent().get(&key).unwrap_or(Vec::new(env));
+        if !ids.is_empty() {
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
+        }
+        ids
     }
 
     pub fn add_to_owner(env: &Env, owner: &Address, product_id: u64) {
-        let mut map = Self::owner_products(env);
-        let mut ids = map.get(owner.clone()).unwrap_or(Vec::new(env));
+        let key = (OWNER_PREFIX, owner.clone());
+        let mut ids = Self::owner_product_ids(env, owner);
         ids.push_back(product_id);
-        map.set(owner.clone(), ids);
-        Self::set_owner_products(env, &map);
+        env.storage().persistent().set(&key, &ids);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
     }
 
     pub fn remove_from_owner(env: &Env, owner: &Address, product_id: u64) {
-        let mut map = Self::owner_products(env);
-        if let Some(ids) = map.get(owner.clone()) {
-            let mut filtered = Vec::new(env);
-            for id in ids.iter() {
-                if id != product_id {
-                    filtered.push_back(id);
-                }
+        let key = (OWNER_PREFIX, owner.clone());
+        let ids = Self::owner_product_ids(env, owner);
+        let mut filtered = Vec::new(env);
+        for id in ids.iter() {
+            if id != product_id {
+                filtered.push_back(id);
             }
-            map.set(owner.clone(), filtered);
         }
-        Self::set_owner_products(env, &map);
+        env.storage().persistent().set(&key, &filtered);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
     }
 
     pub fn next_product_id(env: &Env) -> u64 {

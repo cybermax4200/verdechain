@@ -259,8 +259,7 @@ impl AttestationContract {
         env: Env,
         product_id: u64,
     ) -> Vec<AttestationRecord> {
-        let index = Self::product_attestations(&env);
-        let ids = index.get(product_id).unwrap_or(Vec::new(&env));
+        let ids = Self::product_attestation_ids(&env, product_id);
         let mut results = Vec::new(&env);
         for id in ids.iter() {
             if let Some(record) = Self::load_attestation(&env, id) {
@@ -271,8 +270,7 @@ impl AttestationContract {
     }
 
     pub fn has_approved_attestation(env: Env, product_id: u64) -> bool {
-        let index = Self::product_attestations(&env);
-        let ids = index.get(product_id).unwrap_or(Vec::new(&env));
+        let ids = Self::product_attestation_ids(&env, product_id);
         for id in ids.iter() {
             if let Some(record) = Self::load_attestation(&env, id) {
                 if record.status == AttestationStatus::Approved {
@@ -287,8 +285,7 @@ impl AttestationContract {
         env: Env,
         verifier: Address,
     ) -> Vec<AttestationRecord> {
-        let index = Self::verifier_pending(&env);
-        let ids = index.get(verifier).unwrap_or(Vec::new(&env));
+        let ids = Self::verifier_pending_ids(&env, &verifier);
         let mut results = Vec::new(&env);
         for id in ids.iter() {
             if let Some(record) = Self::load_attestation(&env, id) {
@@ -317,80 +314,96 @@ impl AttestationContract {
         env.storage().instance().set(&"next_id", &id);
     }
 
-    fn attestations(env: &Env) -> soroban_sdk::Map<u64, AttestationRecord> {
-        env.storage()
-            .instance()
-            .get(&"attestations")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_attestations(env: &Env, map: &soroban_sdk::Map<u64, AttestationRecord>) {
-        env.storage().instance().set(&"attestations", map);
-    }
-
     fn load_attestation(env: &Env, id: u64) -> Option<AttestationRecord> {
-        let map = Self::attestations(env);
-        map.get(id)
+        let key = (symbol_short!("att"), id);
+        let item = env.storage().persistent().get(&key);
+        if item.is_some() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        item
     }
 
     fn save_attestation(env: &Env, id: u64, record: &AttestationRecord) {
-        let mut map = Self::attestations(env);
-        map.set(id, record.clone());
-        Self::set_attestations(env, &map);
+        let key = (symbol_short!("att"), id);
+        env.storage().persistent().set(&key, record);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 
-    fn product_attestations(env: &Env) -> soroban_sdk::Map<u64, Vec<u64>> {
-        env.storage()
-            .instance()
-            .get(&"product_attestations")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_product_attestations(env: &Env, map: &soroban_sdk::Map<u64, Vec<u64>>) {
-        env.storage().instance().set(&"product_attestations", map);
+    fn product_attestation_ids(env: &Env, product_id: u64) -> Vec<u64> {
+        let key = (symbol_short!("p_atts"), product_id);
+        let ids = env.storage().persistent().get(&key).unwrap_or(Vec::new(env));
+        if !ids.is_empty() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        ids
     }
 
     fn add_to_product_index(env: &Env, product_id: u64, attestation_id: u64) {
-        let mut map = Self::product_attestations(env);
-        let mut ids = map.get(product_id).unwrap_or(Vec::new(env));
+        let key = (symbol_short!("p_atts"), product_id);
+        let mut ids = Self::product_attestation_ids(env, product_id);
         ids.push_back(attestation_id);
-        map.set(product_id, ids);
-        Self::set_product_attestations(env, &map);
+        env.storage().persistent().set(&key, &ids);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 
-    fn verifier_pending(env: &Env) -> soroban_sdk::Map<Address, Vec<u64>> {
-        env.storage()
-            .instance()
-            .get(&"verifier_pending")
-            .unwrap_or(soroban_sdk::Map::new(env))
-    }
-
-    fn set_verifier_pending(env: &Env, map: &soroban_sdk::Map<Address, Vec<u64>>) {
-        env.storage().instance().set(&"verifier_pending", map);
+    fn verifier_pending_ids(env: &Env, verifier: &Address) -> Vec<u64> {
+        let key = (symbol_short!("v_pend"), verifier.clone());
+        let ids = env.storage().persistent().get(&key).unwrap_or(Vec::new(env));
+        if !ids.is_empty() {
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
+        }
+        ids
     }
 
     fn add_to_verifier_pending(env: &Env, verifiers: &Vec<Address>, attestation_id: u64) {
-        let mut map = Self::verifier_pending(env);
         for v in verifiers.iter() {
-            let mut ids = map.get(v.clone()).unwrap_or(Vec::new(env));
+            let key = (symbol_short!("v_pend"), v.clone());
+            let mut ids = Self::verifier_pending_ids(env, &v);
             ids.push_back(attestation_id);
-            map.set(v.clone(), ids);
+            env.storage().persistent().set(&key, &ids);
+            env.storage().persistent().extend_ttl(
+                &key,
+                shared::constants::PERSISTENT_TTL_THRESHOLD,
+                shared::constants::PERSISTENT_TTL_BUMP,
+            );
         }
-        Self::set_verifier_pending(env, &map);
     }
 
     fn remove_from_verifier_pending(env: &Env, verifier: &Address, attestation_id: u64) {
-        let mut map = Self::verifier_pending(env);
-        if let Some(ids) = map.get(verifier.clone()) {
-            let mut filtered = Vec::new(env);
-            for id in ids.iter() {
-                if id != attestation_id {
-                    filtered.push_back(id);
-                }
+        let key = (symbol_short!("v_pend"), verifier.clone());
+        let ids = Self::verifier_pending_ids(env, verifier);
+        let mut filtered = Vec::new(env);
+        for id in ids.iter() {
+            if id != attestation_id {
+                filtered.push_back(id);
             }
-            map.set(verifier.clone(), filtered);
         }
-        Self::set_verifier_pending(env, &map);
+        env.storage().persistent().set(&key, &filtered);
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
     }
 
     fn is_assigned_verifier(record: &AttestationRecord, verifier: &Address) -> bool {

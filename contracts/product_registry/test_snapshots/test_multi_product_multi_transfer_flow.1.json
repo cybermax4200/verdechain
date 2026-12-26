@@ -620,6 +620,702 @@
         {
           "contract_data": {
             "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "own_prod"
+                },
+                {
+                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "own_prod"
+                    },
+                    {
+                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "vec": [
+                    {
+                      "u64": 3
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "own_prod"
+                },
+                {
+                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "own_prod"
+                    },
+                    {
+                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "vec": [
+                    {
+                      "u64": 2
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "own_prod"
+                },
+                {
+                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "own_prod"
+                    },
+                    {
+                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "vec": [
+                    {
+                      "u64": 1
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "prod"
+                },
+                {
+                  "u64": 1
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "prod"
+                    },
+                    {
+                      "u64": 1
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "map": [
+                    {
+                      "key": {
+                        "symbol": "created_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "id"
+                      },
+                      "val": {
+                        "u64": 1
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "metadata"
+                      },
+                      "val": {
+                        "map": [
+                          {
+                            "key": {
+                              "symbol": "batch_number"
+                            },
+                            "val": {
+                              "string": "BATCH-2024-001"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "description"
+                            },
+                            "val": {
+                              "string": "A sustainable organic cotton t-shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "expiry_date"
+                            },
+                            "val": {
+                              "u64": 1730000000
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "ipfs_hash"
+                            },
+                            "val": {
+                              "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "manufacturer"
+                            },
+                            "val": {
+                              "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "material_list"
+                            },
+                            "val": {
+                              "vec": [
+                                {
+                                  "string": "Organic Cotton"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "name"
+                            },
+                            "val": {
+                              "string": "Organic Cotton T-Shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "origin"
+                            },
+                            "val": {
+                              "string": "India"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "product_type"
+                            },
+                            "val": {
+                              "string": "Apparel"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "production_date"
+                            },
+                            "val": {
+                              "u64": 1700000000
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "owner"
+                      },
+                      "val": {
+                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "status"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Active"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "updated_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "prod"
+                },
+                {
+                  "u64": 2
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "prod"
+                    },
+                    {
+                      "u64": 2
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "map": [
+                    {
+                      "key": {
+                        "symbol": "created_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "id"
+                      },
+                      "val": {
+                        "u64": 2
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "metadata"
+                      },
+                      "val": {
+                        "map": [
+                          {
+                            "key": {
+                              "symbol": "batch_number"
+                            },
+                            "val": {
+                              "string": "BATCH-2024-001"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "description"
+                            },
+                            "val": {
+                              "string": "A sustainable organic cotton t-shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "expiry_date"
+                            },
+                            "val": {
+                              "u64": 1730000000
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "ipfs_hash"
+                            },
+                            "val": {
+                              "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "manufacturer"
+                            },
+                            "val": {
+                              "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "material_list"
+                            },
+                            "val": {
+                              "vec": [
+                                {
+                                  "string": "Organic Cotton"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "name"
+                            },
+                            "val": {
+                              "string": "Organic Cotton T-Shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "origin"
+                            },
+                            "val": {
+                              "string": "India"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "product_type"
+                            },
+                            "val": {
+                              "string": "Apparel"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "production_date"
+                            },
+                            "val": {
+                              "u64": 1700000000
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "owner"
+                      },
+                      "val": {
+                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "status"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Active"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "updated_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+            "key": {
+              "vec": [
+                {
+                  "symbol": "prod"
+                },
+                {
+                  "u64": 3
+                }
+              ]
+            },
+            "durability": "persistent"
+          }
+        },
+        [
+          {
+            "last_modified_ledger_seq": 0,
+            "data": {
+              "contract_data": {
+                "ext": "v0",
+                "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
+                "key": {
+                  "vec": [
+                    {
+                      "symbol": "prod"
+                    },
+                    {
+                      "u64": 3
+                    }
+                  ]
+                },
+                "durability": "persistent",
+                "val": {
+                  "map": [
+                    {
+                      "key": {
+                        "symbol": "created_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "id"
+                      },
+                      "val": {
+                        "u64": 3
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "metadata"
+                      },
+                      "val": {
+                        "map": [
+                          {
+                            "key": {
+                              "symbol": "batch_number"
+                            },
+                            "val": {
+                              "string": "BATCH-2024-001"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "description"
+                            },
+                            "val": {
+                              "string": "A sustainable organic cotton t-shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "expiry_date"
+                            },
+                            "val": {
+                              "u64": 1730000000
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "ipfs_hash"
+                            },
+                            "val": {
+                              "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "manufacturer"
+                            },
+                            "val": {
+                              "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "material_list"
+                            },
+                            "val": {
+                              "vec": [
+                                {
+                                  "string": "Organic Cotton"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "name"
+                            },
+                            "val": {
+                              "string": "Organic Cotton T-Shirt"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "origin"
+                            },
+                            "val": {
+                              "string": "India"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "product_type"
+                            },
+                            "val": {
+                              "string": "Apparel"
+                            }
+                          },
+                          {
+                            "key": {
+                              "symbol": "production_date"
+                            },
+                            "val": {
+                              "u64": 1700000000
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "owner"
+                      },
+                      "val": {
+                        "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "status"
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "symbol": "Active"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "updated_at"
+                      },
+                      "val": {
+                        "u64": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "ext": "v0"
+          },
+          500000
+        ]
+      ],
+      [
+        {
+          "contract_data": {
+            "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
             "key": "ledger_key_contract_instance",
             "durability": "persistent"
           }
@@ -645,498 +1341,6 @@
                         },
                         "val": {
                           "u64": 4
-                        }
-                      },
-                      {
-                        "key": {
-                          "string": "owner_products"
-                        },
-                        "val": {
-                          "map": [
-                            {
-                              "key": {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                              },
-                              "val": {
-                                "vec": [
-                                  {
-                                    "u64": 3
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "key": {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
-                              },
-                              "val": {
-                                "vec": [
-                                  {
-                                    "u64": 2
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "key": {
-                                "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
-                              },
-                              "val": {
-                                "vec": [
-                                  {
-                                    "u64": 1
-                                  }
-                                ]
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "key": {
-                          "string": "products"
-                        },
-                        "val": {
-                          "map": [
-                            {
-                              "key": {
-                                "u64": 1
-                              },
-                              "val": {
-                                "map": [
-                                  {
-                                    "key": {
-                                      "symbol": "created_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "id"
-                                    },
-                                    "val": {
-                                      "u64": 1
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "metadata"
-                                    },
-                                    "val": {
-                                      "map": [
-                                        {
-                                          "key": {
-                                            "symbol": "batch_number"
-                                          },
-                                          "val": {
-                                            "string": "BATCH-2024-001"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "description"
-                                          },
-                                          "val": {
-                                            "string": "A sustainable organic cotton t-shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "expiry_date"
-                                          },
-                                          "val": {
-                                            "u64": 1730000000
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "ipfs_hash"
-                                          },
-                                          "val": {
-                                            "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "manufacturer"
-                                          },
-                                          "val": {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "material_list"
-                                          },
-                                          "val": {
-                                            "vec": [
-                                              {
-                                                "string": "Organic Cotton"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "name"
-                                          },
-                                          "val": {
-                                            "string": "Organic Cotton T-Shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "origin"
-                                          },
-                                          "val": {
-                                            "string": "India"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "product_type"
-                                          },
-                                          "val": {
-                                            "string": "Apparel"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "production_date"
-                                          },
-                                          "val": {
-                                            "u64": 1700000000
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "owner"
-                                    },
-                                    "val": {
-                                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHK3M"
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "status"
-                                    },
-                                    "val": {
-                                      "vec": [
-                                        {
-                                          "symbol": "Active"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "updated_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "key": {
-                                "u64": 2
-                              },
-                              "val": {
-                                "map": [
-                                  {
-                                    "key": {
-                                      "symbol": "created_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "id"
-                                    },
-                                    "val": {
-                                      "u64": 2
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "metadata"
-                                    },
-                                    "val": {
-                                      "map": [
-                                        {
-                                          "key": {
-                                            "symbol": "batch_number"
-                                          },
-                                          "val": {
-                                            "string": "BATCH-2024-001"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "description"
-                                          },
-                                          "val": {
-                                            "string": "A sustainable organic cotton t-shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "expiry_date"
-                                          },
-                                          "val": {
-                                            "u64": 1730000000
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "ipfs_hash"
-                                          },
-                                          "val": {
-                                            "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "manufacturer"
-                                          },
-                                          "val": {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "material_list"
-                                          },
-                                          "val": {
-                                            "vec": [
-                                              {
-                                                "string": "Organic Cotton"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "name"
-                                          },
-                                          "val": {
-                                            "string": "Organic Cotton T-Shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "origin"
-                                          },
-                                          "val": {
-                                            "string": "India"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "product_type"
-                                          },
-                                          "val": {
-                                            "string": "Apparel"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "production_date"
-                                          },
-                                          "val": {
-                                            "u64": 1700000000
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "owner"
-                                    },
-                                    "val": {
-                                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFCT4"
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "status"
-                                    },
-                                    "val": {
-                                      "vec": [
-                                        {
-                                          "symbol": "Active"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "updated_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "key": {
-                                "u64": 3
-                              },
-                              "val": {
-                                "map": [
-                                  {
-                                    "key": {
-                                      "symbol": "created_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "id"
-                                    },
-                                    "val": {
-                                      "u64": 3
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "metadata"
-                                    },
-                                    "val": {
-                                      "map": [
-                                        {
-                                          "key": {
-                                            "symbol": "batch_number"
-                                          },
-                                          "val": {
-                                            "string": "BATCH-2024-001"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "description"
-                                          },
-                                          "val": {
-                                            "string": "A sustainable organic cotton t-shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "expiry_date"
-                                          },
-                                          "val": {
-                                            "u64": 1730000000
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "ipfs_hash"
-                                          },
-                                          "val": {
-                                            "string": "QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "manufacturer"
-                                          },
-                                          "val": {
-                                            "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "material_list"
-                                          },
-                                          "val": {
-                                            "vec": [
-                                              {
-                                                "string": "Organic Cotton"
-                                              }
-                                            ]
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "name"
-                                          },
-                                          "val": {
-                                            "string": "Organic Cotton T-Shirt"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "origin"
-                                          },
-                                          "val": {
-                                            "string": "India"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "product_type"
-                                          },
-                                          "val": {
-                                            "string": "Apparel"
-                                          }
-                                        },
-                                        {
-                                          "key": {
-                                            "symbol": "production_date"
-                                          },
-                                          "val": {
-                                            "u64": 1700000000
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "owner"
-                                    },
-                                    "val": {
-                                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM"
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "status"
-                                    },
-                                    "val": {
-                                      "vec": [
-                                        {
-                                          "symbol": "Active"
-                                        }
-                                      ]
-                                    }
-                                  },
-                                  {
-                                    "key": {
-                                      "symbol": "updated_at"
-                                    },
-                                    "val": {
-                                      "u64": 0
-                                    }
-                                  }
-                                ]
-                              }
-                            }
-                          ]
                         }
                       },
                       {
