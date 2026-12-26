@@ -29,13 +29,20 @@ export class SupplyChainService {
       try {
         const callerScVal = this.stellarService.toAddressScVal(product.manufacturer?.publicKey);
         const productIdScVal = this.stellarService.toU64ScVal(product.productId);
-        const stageScVal = this.stellarService.toSymbolScVal(dto.stage);
-        const descScVal = this.stellarService.toStringScVal(dto.description ?? '');
+        const eventDataScVal = this.stellarService.toLifecycleEventDataScVal({
+          stage: dto.stage,
+          actor: product.manufacturer.publicKey,
+          location: dto.location ?? 'Unknown',
+          description: dto.description ?? dto.stage,
+          energyUsed: dto.energyKwh ?? 0,
+          fuelUsed: dto.fuelUsed ?? 0,
+          wasteGenerated: dto.wasteKg ?? 0,
+          metadataIpfs: (dto.metadata as any)?.ipfsHash ?? '',
+        });
         txHash = await this.stellarService.callContract('lifecycleTracker', 'record_event', [
           callerScVal,
           productIdScVal,
-          stageScVal,
-          descScVal,
+          eventDataScVal,
         ]);
       } catch (err) {
         this.logger.warn(

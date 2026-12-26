@@ -83,25 +83,28 @@ export class CertificatesService {
     });
 
     let txHash: string | null = null;
-    try {
-      const args = this.stellarService?.toAddressScVal
-        ? [
-            this.stellarService.toAddressScVal(dto.issuerId),
-            this.stellarService.toU64ScVal(product.productId || 1),
-            this.stellarService.toSymbolScVal(dto.certType),
-            this.stellarService.toAddressScVal(product.manufacturer?.publicKey),
-            this.stellarService.toU64ScVal(
-              dto.expiresAt ? Math.floor(new Date(dto.expiresAt).getTime() / 1000) : 0,
-            ),
-            this.stellarService.toStringScVal(ipfsResult.cid),
-          ]
-        : [];
+    if (this.stellarService?.isConfigured('greenTagCert')) {
+      try {
+        const issuerKey = dto.issuerId?.startsWith('G')
+          ? dto.issuerId
+          : product.manufacturer?.publicKey;
+        const args = [
+          this.stellarService.toAddressScVal(issuerKey),
+          this.stellarService.toU64ScVal(product.productId || 1),
+          this.stellarService.toEnumScVal(dto.certType),
+          this.stellarService.toAddressScVal(product.manufacturer?.publicKey),
+          this.stellarService.toU64ScVal(
+            dto.expiresAt ? Math.floor(new Date(dto.expiresAt).getTime() / 1000) : 0,
+          ),
+          this.stellarService.toStringScVal(ipfsResult.cid),
+        ];
 
-      txHash = await this.stellarService.callContract('greenTagCert', 'issue_certificate', args);
-    } catch (error) {
-      this.logger.warn(
-        `Stellar contract call failed (certificate will be off-chain only): ${error instanceof Error ? error.message : String(error)}`,
-      );
+        txHash = await this.stellarService.callContract('greenTagCert', 'issue_certificate', args);
+      } catch (error) {
+        this.logger.warn(
+          `Stellar contract call failed (certificate will be off-chain only): ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
 
     const certificate = await this.repository.create({

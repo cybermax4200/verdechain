@@ -39,7 +39,20 @@ export class ProductsService {
     if (this.stellarService?.isConfigured('productRegistry')) {
       try {
         const manufacturerScVal = this.stellarService.toAddressScVal(manufacturer.publicKey);
-        const metadataScVal = this.stellarService.toStringScVal(dto.sku ?? dto.name);
+        const metadataScVal = this.stellarService.toProductMetadataScVal({
+          name: dto.name,
+          description: dto.description ?? '',
+          manufacturer: manufacturer.publicKey,
+          origin: dto.originCountry ?? 'Unknown',
+          batchNumber: dto.batchNumber ?? dto.sku ?? `BATCH-${productId}`,
+          ipfsHash: (dto.metadata as any)?.ipfsHash ?? `QmProduct${productId}`,
+          productType: dto.productType ?? 'General',
+          materialList: Array.isArray((dto.metadata as any)?.materials)
+            ? (dto.metadata as any).materials
+            : [],
+          productionDate: Math.floor(Date.now() / 1000),
+          expiryDate: 0,
+        });
         txHash = await this.stellarService.callContract('productRegistry', 'register_product', [
           manufacturerScVal,
           metadataScVal,

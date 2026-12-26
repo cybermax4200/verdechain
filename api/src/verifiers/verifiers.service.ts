@@ -22,12 +22,20 @@ export class VerifiersService {
       throw new Error(stakeValidation.message);
     }
 
-    try {
-      await this.stellarService.callContract('verifierRegistry', 'register_verifier');
-    } catch (error) {
-      this.logger.warn(
-        `Stellar contract call failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+    if (this.stellarService?.isConfigured('verifierRegistry')) {
+      try {
+        const stakeStroops = BigInt(Math.round(dto.stakeXlm * 10_000_000));
+        await this.stellarService.callContract('verifierRegistry', 'register_verifier', [
+          this.stellarService.toAddressScVal(dto.publicKey),
+          this.stellarService.toAddressScVal(dto.publicKey),
+          this.stellarService.toStringScVal(dto.name),
+          this.stellarService.toI128ScVal(stakeStroops),
+        ]);
+      } catch (error) {
+        this.logger.warn(
+          `Stellar contract call failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
 
     const verifier = await this.prisma.verifier.create({
@@ -92,6 +100,7 @@ export class VerifiersService {
   async submitAttestation(productId: string, evidence?: any, threshold = 2) {
     const product = await this.prisma.product.findUnique({
       where: { id: productId },
+      include: { manufacturer: true },
     });
     if (!product) {
       throw new NotFoundException('Product not found');
@@ -100,11 +109,25 @@ export class VerifiersService {
     let txHash: string | null = null;
     if (this.stellarService?.isConfigured('attestation')) {
       try {
-        const callerScVal = this.stellarService.toAddressScVal();
+        const activeVerifiers = await this.prisma.verifier.findMany({
+          where: { status: 'ACTIVE' },
+          take: Math.max(threshold, 3),
+        });
+        const callerScVal = this.stellarService.toAddressScVal(product.manufacturer?.publicKey);
         const productIdScVal = this.stellarService.toU64ScVal(product.productId || 1);
+        const verifiersScVal = this.stellarService.toVecScVal(
+          activeVerifiers.map((v: { publicKey: string }) =>
+            this.stellarService.toAddressScVal(v.publicKey),
+          ),
+        );
+        const evidenceScVal = this.stellarService.toStringScVal(
+          (evidence as any)?.ipfsHash ?? 'QmAttestationEvidence',
+        );
         txHash = await this.stellarService.callContract('attestation', 'submit_for_attestation', [
           callerScVal,
           productIdScVal,
+          verifiersScVal,
+          evidenceScVal,
         ]);
       } catch (err) {
         this.logger.warn(

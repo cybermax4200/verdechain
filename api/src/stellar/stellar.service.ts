@@ -82,14 +82,83 @@ export class StellarService {
   }
 
   toAddressScVal(addressOrKey?: string): xdr.ScVal {
-    if (addressOrKey) {
-      try {
-        return Address.fromString(addressOrKey).toScVal();
-      } catch {
-        // Fallback for non-address identifiers
-      }
+    if (!addressOrKey || addressOrKey.trim().length === 0) {
+      throw new Error('Stellar address is required for ScVal encoding');
     }
-    return Address.fromString(Keypair.random().publicKey()).toScVal();
+    try {
+      return Address.fromString(addressOrKey.trim()).toScVal();
+    } catch {
+      throw new Error(`Invalid Stellar address: ${addressOrKey}`);
+    }
+  }
+
+  toStructScVal(fields: Record<string, xdr.ScVal>): xdr.ScVal {
+    const sortedKeys = Object.keys(fields).sort();
+    return xdr.ScVal.scvMap(
+      sortedKeys.map(
+        (key) =>
+          new xdr.ScMapEntry({
+            key: xdr.ScVal.scvSymbol(key),
+            val: fields[key],
+          }),
+      ),
+    );
+  }
+
+  toEnumScVal(variant: string): xdr.ScVal {
+    return xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(variant)]);
+  }
+
+  toVecScVal(items: xdr.ScVal[]): xdr.ScVal {
+    return xdr.ScVal.scvVec(items);
+  }
+
+  toProductMetadataScVal(params: {
+    name: string;
+    description: string;
+    manufacturer: string;
+    origin: string;
+    batchNumber: string;
+    ipfsHash: string;
+    productType: string;
+    materialList: string[];
+    productionDate: number;
+    expiryDate?: number;
+  }): xdr.ScVal {
+    return this.toStructScVal({
+      batch_number: this.toStringScVal(params.batchNumber),
+      description: this.toStringScVal(params.description),
+      expiry_date: this.toU64ScVal(params.expiryDate ?? 0),
+      ipfs_hash: this.toStringScVal(params.ipfsHash),
+      manufacturer: this.toAddressScVal(params.manufacturer),
+      material_list: this.toVecScVal(params.materialList.map((m) => this.toStringScVal(m))),
+      name: this.toStringScVal(params.name),
+      origin: this.toStringScVal(params.origin),
+      product_type: this.toStringScVal(params.productType),
+      production_date: this.toU64ScVal(params.productionDate),
+    });
+  }
+
+  toLifecycleEventDataScVal(params: {
+    stage: string;
+    actor: string;
+    location: string;
+    description: string;
+    energyUsed: number;
+    fuelUsed: number;
+    wasteGenerated: number;
+    metadataIpfs: string;
+  }): xdr.ScVal {
+    return this.toStructScVal({
+      actor: this.toAddressScVal(params.actor),
+      description: this.toStringScVal(params.description),
+      energy_used: this.toI128ScVal(Math.round(params.energyUsed)),
+      fuel_used: this.toI128ScVal(Math.round(params.fuelUsed)),
+      location: this.toStringScVal(params.location),
+      metadata_ipfs: this.toStringScVal(params.metadataIpfs),
+      stage: this.toEnumScVal(params.stage),
+      waste_generated: this.toI128ScVal(Math.round(params.wasteGenerated)),
+    });
   }
 
   toU64ScVal(value: number | bigint): xdr.ScVal {
