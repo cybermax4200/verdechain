@@ -7,7 +7,10 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, symbol_short, Address, Env, String, Symbol, Vec};
 
-use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
+use shared::auth::{
+    get_admin as get_stored_admin, init_admin, require_stored_admin,
+    transfer_admin as transfer_stored_admin,
+};
 use shared::errors::Error;
 
 const ATTESTATION_CONTRACT_KEY: Symbol = symbol_short!("att_ctr");
@@ -32,6 +35,10 @@ impl VerifierRegistryContract {
 
     pub fn get_admin(env: Env) -> Result<Address, Error> {
         get_stored_admin(&env)
+    }
+
+    pub fn transfer_admin(env: Env, admin: Address, new_admin: Address) -> Result<(), Error> {
+        transfer_stored_admin(&env, &admin, &new_admin)
     }
 
     pub fn get_stake_token(env: Env) -> Result<Address, Error> {
@@ -120,6 +127,17 @@ impl VerifierRegistryContract {
         reputation::update_reputation(&env, verifier_id, attestation_successful)
     }
 
+    pub fn update_reputation_by_address(
+        env: Env,
+        caller: Address,
+        verifier: Address,
+        attestation_successful: bool,
+    ) -> Result<ReputationScore, Error> {
+        require_admin_or_attestation(&env, &caller)?;
+        let verifier_id = staking::resolve_verifier_id(&env, &verifier)?;
+        reputation::update_reputation(&env, verifier_id, attestation_successful)
+    }
+
     pub fn get_verifier_rankings(env: Env) -> Vec<ReputationScore> {
         reputation::get_verifier_rankings(&env)
     }
@@ -131,6 +149,15 @@ impl VerifierRegistryContract {
     ) -> Result<(), Error> {
         require_stored_admin(&env, &admin)?;
         staking::suspend_verifier(&env, verifier_id)
+    }
+
+    pub fn reactivate_verifier(
+        env: Env,
+        admin: Address,
+        verifier_id: u64,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        staking::reactivate_verifier(&env, verifier_id)
     }
 
     pub fn slash_verifier(

@@ -7,7 +7,10 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, Address, Env, String, Vec};
 
-use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
+use shared::auth::{
+    get_admin as get_stored_admin, init_admin, require_stored_admin,
+    transfer_admin as transfer_stored_admin,
+};
 use shared::errors::Error;
 
 use crate::factors::FactorStore;
@@ -26,6 +29,10 @@ impl CarbonOracleContract {
 
     pub fn get_admin(env: Env) -> Result<Address, Error> {
         get_stored_admin(&env)
+    }
+
+    pub fn transfer_admin(env: Env, admin: Address, new_admin: Address) -> Result<(), Error> {
+        transfer_stored_admin(&env, &admin, &new_admin)
     }
 
     pub fn update_emission_factor(

@@ -6,7 +6,10 @@ pub mod verification;
 
 use soroban_sdk::{contract, contractimpl, symbol_short, vec as svec, Address, Env, IntoVal, String, Symbol, Vec};
 
-use shared::auth::{check_product_active, init_admin, require_stored_admin};
+use shared::auth::{
+    check_product_active, init_admin, require_stored_admin,
+    transfer_admin as transfer_stored_admin,
+};
 use shared::errors::Error;
 use shared::types::CertType;
 
@@ -22,6 +25,10 @@ pub struct GreenTagCertContract;
 impl GreenTagCertContract {
     pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
         init_admin(&env, &admin)
+    }
+
+    pub fn transfer_admin(env: Env, admin: Address, new_admin: Address) -> Result<(), Error> {
+        transfer_stored_admin(&env, &admin, &new_admin)
     }
 
     pub fn set_product_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {

@@ -62,6 +62,7 @@ fn test_full_protocol_cross_contract_enforcement() {
     att_client.initialize(&admin);
     att_client.set_product_registry(&admin, &prod_id);
     att_client.set_verifier_registry(&admin, &ver_id);
+    ver_client.set_attestation_contract(&admin, &att_id);
 
     let life_id = env.register_contract(None, LifecycleTrackerContract);
     let life_client = LifecycleTrackerContractClient::new(&env, &life_id);
@@ -140,6 +141,12 @@ fn test_full_protocol_cross_contract_enforcement() {
     att_client.approve_attestation(&v1, &att_record_id);
     att_client.approve_attestation(&v2, &att_record_id);
     att_client.approve_attestation(&v3, &att_record_id);
+
+    // Reputation is automatically updated on attestation resolution
+    let v1_record = ver_client.get_verifier_by_address(&v1);
+    let v1_rep = ver_client.get_reputation(&v1_record.id);
+    assert_eq!(v1_rep.total_attestations, 1);
+    assert_eq!(v1_rep.successful_attestations, 1);
 
     // Now certificate issuance succeeds!
     let issued_cert_id = cert_client.issue_certificate(

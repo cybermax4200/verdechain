@@ -6,7 +6,10 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, symbol_short, vec as svec, Address, Env, IntoVal, String, Symbol, Vec};
 
-use shared::auth::{check_product_active, init_admin, require_stored_admin};
+use shared::auth::{
+    check_product_active, init_admin, require_stored_admin,
+    transfer_admin as transfer_stored_admin,
+};
 use shared::constants::ATTESTATION_QUORUM;
 use shared::errors::Error;
 use shared::types::AttestationStatus;
@@ -25,6 +28,10 @@ pub struct AttestationContract;
 impl AttestationContract {
     pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
         init_admin(&env, &admin)
+    }
+
+    pub fn transfer_admin(env: Env, admin: Address, new_admin: Address) -> Result<(), Error> {
+        transfer_stored_admin(&env, &admin, &new_admin)
     }
 
     pub fn set_product_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {
@@ -141,6 +148,7 @@ impl AttestationContract {
             record.status = AttestationStatus::Approved;
             record.resolved_at = env.ledger().timestamp();
             Self::remove_from_verifier_pending(&env, &verifier, attestation_id);
+            Self::sync_reputation_on_resolution(&env, &record, true);
 
             env.events().publish(
                 (soroban_sdk::Symbol::new(&env, "attestation_approved"),),
@@ -194,6 +202,7 @@ impl AttestationContract {
             record.status = AttestationStatus::Rejected;
             record.resolved_at = env.ledger().timestamp();
             Self::remove_from_verifier_pending(&env, &verifier, attestation_id);
+            Self::sync_reputation_on_resolution(&env, &record, false);
 
             env.events().publish(
                 (soroban_sdk::Symbol::new(&env, "attestation_rejected"),),
@@ -405,5 +414,26 @@ impl AttestationContract {
             }
         }
         false
+    }
+
+    fn sync_reputation_on_resolution(env: &Env, record: &AttestationRecord, approved: bool) {
+        if let Some(v_registry) = env.storage().instance().get::<Symbol, Address>(&VERIFIER_REG_KEY) {
+            let caller = env.current_contract_address();
+            let fn_name = Symbol::new(env, "update_reputation_by_address");
+            for v in record.approvals.iter() {
+                let _: soroban_sdk::Val = env.invoke_contract(
+                    &v_registry,
+                    &fn_name,
+                    svec![&env, caller.clone().into_val(env), v.into_val(env), approved.into_val(env)],
+                );
+            }
+            for v in record.rejections.iter() {
+                let _: soroban_sdk::Val = env.invoke_contract(
+                    &v_registry,
+                    &fn_name,
+                    svec![&env, caller.clone().into_val(env), v.into_val(env), (!approved).into_val(env)],
+                );
+            }
+        }
     }
 }

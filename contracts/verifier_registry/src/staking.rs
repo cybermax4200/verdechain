@@ -255,6 +255,26 @@ pub fn suspend_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
     Ok(())
 }
 
+pub fn reactivate_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
+    let mut verifiers = get_all_verifiers_map(env);
+    let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let stake = get_stake(env, verifier_id);
+    if stake.amount < MIN_STAKE {
+        return Err(Error::InsufficientStake);
+    }
+    record.status = VerifierStatus::Active;
+    record.last_active = env.ledger().timestamp();
+    verifiers.set(verifier_id, record);
+    set_verifiers(env, &verifiers);
+
+    env.events().publish(
+        (soroban_sdk::Symbol::new(env, "verifier_reactivated"),),
+        (verifier_id,),
+    );
+
+    Ok(())
+}
+
 pub fn slash_verifier(env: &Env, verifier_id: u64, amount: i128) -> Result<(), Error> {
     let mut verifiers = get_all_verifiers_map(env);
     let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;

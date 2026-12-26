@@ -32,6 +32,13 @@ pub fn require_stored_admin(env: &Env, caller: &Address) -> Result<(), Error> {
     Ok(())
 }
 
+/// Transfers admin role from `admin` to `new_admin`.
+pub fn transfer_admin(env: &Env, admin: &Address, new_admin: &Address) -> Result<(), Error> {
+    require_stored_admin(env, admin)?;
+    env.storage().instance().set(&ADMIN_KEY, new_admin);
+    Ok(())
+}
+
 /// Checks via cross-contract call that `product_id` exists and is `Active` in `ProductRegistry`.
 pub fn check_product_active(env: &Env, registry: &Address, product_id: u64) -> Result<(), Error> {
     let args = vec![env, product_id.into_val(env)];

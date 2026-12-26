@@ -10,6 +10,7 @@ use soroban_sdk::{contract, contractimpl, Address, Env, Map, Vec};
 
 use shared::auth::{
     check_product_active, get_admin as get_stored_admin, init_admin, require_stored_admin,
+    transfer_admin as transfer_stored_admin,
 };
 use shared::errors::Error;
 use shared::types::LifecycleStage;
@@ -35,6 +36,10 @@ impl LifecycleTrackerContract {
 
     pub fn get_admin(env: Env) -> Result<Address, Error> {
         get_stored_admin(&env)
+    }
+
+    pub fn transfer_admin(env: Env, admin: Address, new_admin: Address) -> Result<(), Error> {
+        transfer_stored_admin(&env, &admin, &new_admin)
     }
 
     pub fn record_event(
