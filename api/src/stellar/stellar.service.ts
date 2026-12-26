@@ -110,16 +110,16 @@ export class StellarService {
   }
 
   toStructScVal(fields: Record<string, xdr.ScVal>): xdr.ScVal {
-    const sortedKeys = Object.keys(fields).sort();
-    return xdr.ScVal.scvMap(
-      sortedKeys.map(
-        (key) =>
+    const entries = Object.entries(fields)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(
+        ([key, val]) =>
           new xdr.ScMapEntry({
             key: xdr.ScVal.scvSymbol(key),
-            val: fields[key],
+            val,
           }),
-      ),
-    );
+      );
+    return xdr.ScVal.scvMap(entries);
   }
 
   toEnumScVal(variant: string): xdr.ScVal {

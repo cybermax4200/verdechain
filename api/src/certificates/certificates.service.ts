@@ -172,9 +172,7 @@ export class CertificatesService {
       certificate.onChainId !== undefined
     ) {
       try {
-        const issuerKey = certificate.issuerId?.startsWith('G')
-          ? certificate.issuerId
-          : undefined;
+        const issuerKey = certificate.issuerId?.startsWith('G') ? certificate.issuerId : undefined;
         if (issuerKey) {
           const args = [
             this.stellarService.toAddressScVal(issuerKey),
