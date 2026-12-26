@@ -5,9 +5,12 @@ pub mod reputation;
 pub mod staking;
 pub mod types;
 
-use soroban_sdk::{contract, contractimpl, Address, Env, String, Vec};
+use soroban_sdk::{contract, contractimpl, symbol_short, Address, Env, String, Symbol, Vec};
 
+use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
 use shared::errors::Error;
+
+const ATTESTATION_CONTRACT_KEY: Symbol = symbol_short!("att_ctr");
 
 use crate::staking::{
     add_stake, complete_stake_withdrawal, get_all_verifiers, get_stake, get_verifier_by_address,
@@ -20,6 +23,26 @@ pub struct VerifierRegistryContract;
 
 #[contractimpl]
 impl VerifierRegistryContract {
+    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)
+    }
+
+    pub fn get_admin(env: Env) -> Result<Address, Error> {
+        get_stored_admin(&env)
+    }
+
+    pub fn set_attestation_contract(
+        env: Env,
+        admin: Address,
+        attestation_contract: Address,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        env.storage()
+            .instance()
+            .set(&ATTESTATION_CONTRACT_KEY, &attestation_contract);
+        Ok(())
+    }
+
     pub fn register_verifier(
         env: Env,
         verifier: Address,
@@ -72,9 +95,11 @@ impl VerifierRegistryContract {
 
     pub fn update_reputation(
         env: Env,
+        caller: Address,
         verifier_id: u64,
         attestation_successful: bool,
     ) -> Result<ReputationScore, Error> {
+        require_admin_or_attestation(&env, &caller)?;
         reputation::update_reputation(&env, verifier_id, attestation_successful)
     }
 
@@ -82,11 +107,22 @@ impl VerifierRegistryContract {
         reputation::get_verifier_rankings(&env)
     }
 
-    pub fn suspend_verifier(env: Env, verifier_id: u64) -> Result<(), Error> {
+    pub fn suspend_verifier(
+        env: Env,
+        admin: Address,
+        verifier_id: u64,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
         staking::suspend_verifier(&env, verifier_id)
     }
 
-    pub fn slash_verifier(env: Env, verifier_id: u64, amount: i128) -> Result<(), Error> {
+    pub fn slash_verifier(
+        env: Env,
+        admin: Address,
+        verifier_id: u64,
+        amount: i128,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
         staking::slash_verifier(&env, verifier_id, amount)
     }
 
@@ -99,4 +135,20 @@ impl VerifierRegistryContract {
     pub fn get_insurance_pool(env: Env) -> InsurancePool {
         insurance::get_pool_details(&env)
     }
+}
+
+fn require_admin_or_attestation(env: &Env, caller: &Address) -> Result<(), Error> {
+    let admin = get_stored_admin(env)?;
+    let is_attestation = env
+        .storage()
+        .instance()
+        .get::<Symbol, Address>(&ATTESTATION_CONTRACT_KEY)
+        .map(|addr| addr == *caller)
+        .unwrap_or(false);
+
+    if *caller != admin && !is_attestation {
+        return Err(Error::Unauthorized);
+    }
+    caller.require_auth();
+    Ok(())
 }

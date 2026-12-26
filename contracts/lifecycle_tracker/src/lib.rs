@@ -8,6 +8,7 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, Address, Env, Map, Vec};
 
+use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
 use shared::errors::Error;
 use shared::types::LifecycleStage;
 
@@ -26,6 +27,14 @@ pub struct LifecycleTrackerContract;
 
 #[contractimpl]
 impl LifecycleTrackerContract {
+    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)
+    }
+
+    pub fn get_admin(env: Env) -> Result<Address, Error> {
+        get_stored_admin(&env)
+    }
+
     pub fn record_event(
         env: Env,
         caller: Address,
@@ -235,7 +244,7 @@ impl LifecycleTrackerContract {
         stage: LifecycleStage,
         config: MilestoneConfig,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         let mut configs = LifecycleStore::milestone_configs(&env);
         configs.set(stage, config);
         LifecycleStore::set_milestone_configs(&env, &configs);
@@ -243,7 +252,7 @@ impl LifecycleTrackerContract {
     }
 
     pub fn set_carbon_oracle(env: Env, admin: Address, oracle: Address) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         LifecycleStore::set_carbon_oracle(&env, &oracle);
         Ok(())
     }

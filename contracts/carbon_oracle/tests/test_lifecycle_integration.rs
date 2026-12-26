@@ -39,9 +39,11 @@ fn test_oracle_factors_affect_lifecycle_emissions() {
 
     let oracle_id = env.register_contract(None, CarbonOracleContract);
     let oracle_client = CarbonOracleContractClient::new(&env, &oracle_id);
+    oracle_client.initialize(&admin);
 
     let lifecycle_id = env.register_contract(None, LifecycleTrackerContract);
     let lifecycle_client = LifecycleTrackerContractClient::new(&env, &lifecycle_id);
+    lifecycle_client.initialize(&admin);
 
     lifecycle_client.set_carbon_oracle(&admin, &oracle_id);
 
@@ -76,9 +78,11 @@ fn test_lifecycle_falls_back_when_oracle_missing_factor() {
 
     let oracle_id = env.register_contract(None, CarbonOracleContract);
     let oracle_client = CarbonOracleContractClient::new(&env, &oracle_id);
+    oracle_client.initialize(&admin);
 
     let lifecycle_id = env.register_contract(None, LifecycleTrackerContract);
     let lifecycle_client = LifecycleTrackerContractClient::new(&env, &lifecycle_id);
+    lifecycle_client.initialize(&admin);
 
     lifecycle_client.set_carbon_oracle(&admin, &oracle_id);
 
@@ -106,9 +110,11 @@ fn test_oracle_grid_intensity_affects_emissions() {
 
     let oracle_id = env.register_contract(None, CarbonOracleContract);
     let oracle_client = CarbonOracleContractClient::new(&env, &oracle_id);
+    oracle_client.initialize(&admin);
 
     let lifecycle_id = env.register_contract(None, LifecycleTrackerContract);
     let lifecycle_client = LifecycleTrackerContractClient::new(&env, &lifecycle_id);
+    lifecycle_client.initialize(&admin);
 
     lifecycle_client.set_carbon_oracle(&admin, &oracle_id);
 
@@ -138,9 +144,11 @@ fn test_full_oracle_lifecycle_flow() {
 
     let oracle_id = env.register_contract(None, CarbonOracleContract);
     let oracle_client = CarbonOracleContractClient::new(&env, &oracle_id);
+    oracle_client.initialize(&admin);
 
     let lifecycle_id = env.register_contract(None, LifecycleTrackerContract);
     let lifecycle_client = LifecycleTrackerContractClient::new(&env, &lifecycle_id);
+    lifecycle_client.initialize(&admin);
 
     lifecycle_client.set_carbon_oracle(&admin, &oracle_id);
 

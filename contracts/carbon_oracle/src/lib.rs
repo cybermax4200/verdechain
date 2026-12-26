@@ -7,6 +7,7 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, Address, Env, String, Vec};
 
+use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
 use shared::errors::Error;
 
 use crate::factors::FactorStore;
@@ -19,13 +20,21 @@ pub struct CarbonOracleContract;
 
 #[contractimpl]
 impl CarbonOracleContract {
+    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)
+    }
+
+    pub fn get_admin(env: Env) -> Result<Address, Error> {
+        get_stored_admin(&env)
+    }
+
     pub fn update_emission_factor(
         env: Env,
         admin: Address,
         activity_type: String,
         factor: EmissionFactor,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         validate_factor(&factor)?;
         FactorStore::set(&env, &activity_type, &factor);
         Ok(())
@@ -46,7 +55,7 @@ impl CarbonOracleContract {
         admin: Address,
         entries: Vec<(String, EmissionFactor)>,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         for entry in entries.iter() {
             let (_key, factor) = entry;
             validate_factor(&factor)?;
@@ -61,7 +70,7 @@ impl CarbonOracleContract {
         region: String,
         intensity: i128,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         if intensity < 0 {
             return Err(Error::InvalidInput);
         }
@@ -78,7 +87,7 @@ impl CarbonOracleContract {
         admin: Address,
         entries: Vec<(String, i128)>,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         for entry in entries.iter() {
             let (_region, intensity) = entry;
             if intensity < 0 {
@@ -94,7 +103,7 @@ impl CarbonOracleContract {
         admin: Address,
         methodology: String,
     ) -> Result<(), Error> {
-        admin.require_auth();
+        require_stored_admin(&env, &admin)?;
         if methodology.is_empty() {
             return Err(Error::InvalidInput);
         }

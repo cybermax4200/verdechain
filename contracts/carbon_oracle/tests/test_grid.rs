@@ -10,6 +10,7 @@ fn setup() -> (Env, CarbonOracleContractClient<'static>, Address) {
     let admin = Address::generate(&env);
     let contract_id = env.register_contract(None, CarbonOracleContract);
     let client = CarbonOracleContractClient::new(&env, &contract_id);
+    client.initialize(&admin);
     (env, client, admin)
 }
 
@@ -68,4 +69,12 @@ fn test_batch_update_with_negative_intensity_fails() {
 
     let result = client.try_update_grid_intensities_batch(&admin, &entries);
     assert_eq!(result.err().unwrap(), Ok(Error::InvalidInput));
+}
+
+#[test]
+fn test_unauthorized_update_grid_intensity_fails() {
+    let (env, client, _admin) = setup();
+    let attacker = Address::generate(&env);
+    let result = client.try_update_grid_intensity(&attacker, &String::from_str(&env, "US"), &999i128);
+    assert_eq!(result.err().unwrap(), Ok(Error::Unauthorized));
 }

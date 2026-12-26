@@ -21,6 +21,7 @@ fn setup() -> (Env, CarbonOracleContractClient<'static>, Address) {
     let admin = Address::generate(&env);
     let contract_id = env.register_contract(None, CarbonOracleContract);
     let client = CarbonOracleContractClient::new(&env, &contract_id);
+    client.initialize(&admin);
     (env, client, admin)
 }
 
@@ -119,4 +120,26 @@ fn test_get_factor_value_unknown_returns_zero() {
     let (env, client, _admin) = setup();
     let value = client.get_emission_factor_value(&String::from_str(&env, "unknown"));
     assert_eq!(value, 0);
+}
+
+#[test]
+fn test_unauthorized_update_factor_fails() {
+    let (env, client, _admin) = setup();
+    let attacker = Address::generate(&env);
+    let factor = create_factor(&env, "electricity", 999, "gCO2e/kWh", "Fake");
+
+    let result = client.try_update_emission_factor(
+        &attacker,
+        &String::from_str(&env, "electricity"),
+        &factor,
+    );
+    assert_eq!(result.err().unwrap(), Ok(Error::Unauthorized));
+}
+
+#[test]
+fn test_double_initialize_fails() {
+    let (env, client, _admin) = setup();
+    let other = Address::generate(&env);
+    let result = client.try_initialize(&other);
+    assert_eq!(result.err().unwrap(), Ok(Error::AlreadyExists));
 }
