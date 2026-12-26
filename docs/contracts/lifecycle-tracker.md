@@ -10,13 +10,18 @@ The LifecycleTracker contract records and queries lifecycle events for products 
 
 ```rust
 pub struct LifecycleEvent {
-    pub event_id: u64,
+    pub id: u64,
     pub product_id: u64,
     pub stage: LifecycleStage,
-    pub participant: Address,
+    pub actor: Address,
     pub timestamp: u64,
-    pub metadata_hash: BytesN<32>,
-    pub emissions: Option<i128>,
+    pub location: String,
+    pub description: String,
+    pub energy_used: i128,
+    pub fuel_used: i128,
+    pub waste_generated: i128,
+    pub emissions: i128,
+    pub metadata_ipfs: String,
 }
 ```
 
@@ -25,36 +30,43 @@ pub struct LifecycleEvent {
 ```rust
 pub enum LifecycleStage {
     RawMaterialExtraction,
+    Transportation,
     Manufacturing,
-    TransportToDistributor,
+    Packaging,
+    Distribution,
     Retail,
+    Use,
     EndOfLife,
 }
 ```
 
 ## Entry Points
 
+### initialize / set_product_registry / set_carbon_oracle / transfer_admin
+
+Admin configuration entry points gated by `require_stored_admin`.
+
 ### record_event
 
-Records a lifecycle event for a product.
+Records a lifecycle event for an active product.
 
-| Parameter       | Type             | Description                    |
-| --------------- | ---------------- | ------------------------------ |
-| `product_id`    | `u64`            | Product identifier             |
-| `stage`         | `LifecycleStage` | Lifecycle stage                |
-| `participant`   | `Address`        | Address recording the event    |
-| `metadata_hash` | `BytesN<32>`     | SHA-256 hash of event metadata |
-| `location`      | `String`         | ISO country/region code        |
+| Parameter    | Type                 | Description                 |
+| ------------ | -------------------- | --------------------------- |
+| `caller`     | `Address`            | Address recording the event |
+| `product_id` | `u64`                | Product identifier          |
+| `data`       | `LifecycleEventData` | Event & resource metrics    |
 
-**Events emitted:** `LifecycleEventRecorded { product_id, event_id, stage }`
+**Events emitted:** `lifecycle_event_recorded`
 
 ### batch_record_events
 
 Atomically records multiple lifecycle events.
 
-| Parameter | Type              | Description           |
-| --------- | ----------------- | --------------------- |
-| `events`  | `Vec<EventInput>` | Array of event inputs |
+| Parameter    | Type                      | Description                 |
+| ------------ | ------------------------- | --------------------------- |
+| `caller`     | `Address`                 | Address recording the batch |
+| `product_id` | `u64`                     | Product identifier          |
+| `batch`      | `Vec<LifecycleEventData>` | Array of event inputs       |
 
 ### get_lifecycle
 

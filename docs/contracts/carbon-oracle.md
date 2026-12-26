@@ -10,39 +10,43 @@ The CarbonOracle contract serves as the authoritative source of emission factors
 
 ```rust
 pub struct EmissionFactor {
-    pub factor_type: String,
-    pub value: i128,
+    pub activity_type: String,
+    pub factor_value: i128,
     pub unit: String,
     pub source: String,
-    pub methodology: String,
-    pub valid_from: u64,
-    pub valid_until: u64,
+    pub region: String,
 }
 ```
 
 ### GridIntensity
 
-```rust
-pub struct GridIntensity {
-    pub region: String,
-    pub intensity: i128,
-    pub unit: String,
-    pub year: u32,
-}
-```
+Grid intensity is stored per `region: String` as `i128` (gCO₂e/kWh).
 
 ## Entry Points
+
+### initialize
+
+Initializes the oracle's stored admin address (one-time).
+
+| Parameter | Type      | Description           |
+| --------- | --------- | --------------------- |
+| `admin`   | `Address` | Initial admin address |
+
+### transfer_admin
+
+Transfers the stored admin role to `new_admin`.
 
 ### update_emission_factor
 
 Updates or adds an emission factor.
 
-| Parameter | Type             | Description                                 |
-| --------- | ---------------- | ------------------------------------------- |
-| `key`     | `String`         | Factor identifier (e.g., `natural_gas.co2`) |
-| `factor`  | `EmissionFactor` | Emission factor data                        |
+| Parameter       | Type             | Description                                 |
+| --------------- | ---------------- | ------------------------------------------- |
+| `admin`         | `Address`        | Stored admin address                        |
+| `activity_type` | `String`         | Factor identifier (e.g., `natural_gas.co2`) |
+| `factor`        | `EmissionFactor` | Emission factor data                        |
 
-**Auth:** Admin only
+**Auth:** Stored admin only
 
 ### get_emission_factor
 

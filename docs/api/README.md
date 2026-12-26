@@ -25,6 +25,13 @@
 | POST   | `/auth/verify`    | Verify challenge and return JWT |
 | POST   | `/auth/refresh`   | Refresh JWT token               |
 
+#### Stellar Transactions (Freighter Signing)
+
+| Method | Path                  | Description                                                      |
+| ------ | --------------------- | ---------------------------------------------------------------- |
+| POST   | `/stellar/tx/prepare` | Build & simulate an unsigned Soroban transaction XDR             |
+| POST   | `/stellar/tx/submit`  | Submit a Freighter-signed Soroban transaction XDR to Soroban RPC |
+
 #### Products
 
 | Method | Path                         | Description                           |
