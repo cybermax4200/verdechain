@@ -177,6 +177,7 @@ model Certificate {
   ipfsHash      String?
   status        String     @default("active")
   metadata      Json?
+  onChainId     Int?
   txHash        String?
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
@@ -219,6 +220,7 @@ model Verifier {
   reputationScore Float          @default(0)
   status          VerifierStatus @default(ACTIVE)
   metadata        Json?
+  onChainId       Int?
   lastHeartbeat   DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -237,6 +239,7 @@ model AttestationRecord {
   approvals   Int                @default(0)
   rejections  Int                @default(0)
   evidence    Json?
+  onChainId   Int?
   txHash      String?
   submittedAt DateTime           @default(now())
   resolvedAt  DateTime?

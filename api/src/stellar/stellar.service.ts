@@ -64,6 +64,23 @@ export class StellarService {
     return this.sorobanClient.buildTransaction(contractId, method, args, sourceKeypair);
   }
 
+  async prepareContractTransaction(
+    contractName: keyof ContractAddresses,
+    method: string,
+    args: xdr.ScVal[],
+    sourcePublicKey: string,
+  ): Promise<string> {
+    const contractId = this.contractAddresses[contractName];
+    if (!contractId) {
+      throw new Error(`Contract address not configured: ${contractName}`);
+    }
+    return this.sorobanClient.buildUnsignedTransaction(contractId, method, args, sourcePublicKey);
+  }
+
+  async submitSignedTransaction(signedXdr: string): Promise<{ hash: string; status: string }> {
+    return this.sorobanClient.submitSignedXdr(signedXdr);
+  }
+
   async signAndSend(xdr: string, keypair: Keypair): Promise<string> {
     return this.sorobanClient.signAndSend(xdr, keypair);
   }

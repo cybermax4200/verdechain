@@ -152,6 +152,44 @@ export class SorobanClientService {
     return tx.toXDR();
   }
 
+  async buildUnsignedTransaction(
+    contractId: string,
+    method: string,
+    args: xdr.ScVal[],
+    sourcePublicKey: string,
+  ): Promise<string> {
+    const account = await this.server.getAccount(sourcePublicKey);
+    const tx = new TransactionBuilder(account, {
+      fee: '100000',
+      networkPassphrase: this.networkPassphrase,
+    })
+      .addOperation(
+        Operation.invokeContractFunction({
+          contract: contractId,
+          function: method,
+          args,
+        }),
+      )
+      .setTimeout(60)
+      .build();
+
+    const prepared = await this.server.prepareTransaction(tx);
+    return prepared.toXDR();
+  }
+
+  async submitSignedXdr(signedXdr: string): Promise<{ hash: string; status: string }> {
+    const tx = TransactionBuilder.fromXDR(signedXdr, this.networkPassphrase);
+    const sendResponse = await this.server.sendTransaction(tx);
+    if (sendResponse.status === 'ERROR') {
+      throw new Error('Send error: status=ERROR');
+    }
+    const receipt = await this.getTransactionWithRetry(sendResponse.hash);
+    if (receipt.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+      throw new Error(`Transaction failed: ${receipt.status}`);
+    }
+    return { hash: sendResponse.hash, status: receipt.status };
+  }
+
   async signAndSend(xdrPayload: string, keypair?: Keypair): Promise<string> {
     const tx = TransactionBuilder.fromXDR(xdrPayload, this.networkPassphrase);
     const signer = keypair ?? this.adminKeypair;

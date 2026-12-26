@@ -3,6 +3,7 @@ import { SorobanClientService } from './soroban-client';
 import { HorizonClientService } from './horizon-client';
 import { WalletService } from './wallet';
 import { StellarService, ContractAddresses } from './stellar.service';
+import { StellarController } from './stellar.controller';
 
 function getEnvOrThrow(name: string): string {
   const value = process.env[name];
@@ -63,6 +64,7 @@ const stellarProviders: Provider[] = [
 
 @Global()
 @Module({
+  controllers: [StellarController],
   providers: stellarProviders,
   exports: [StellarService, SorobanClientService, HorizonClientService, WalletService],
 })
