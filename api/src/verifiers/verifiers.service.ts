@@ -22,7 +22,7 @@ export class VerifiersService {
       throw new Error(stakeValidation.message);
     }
 
-    if (this.stellarService?.isConfigured('verifierRegistry')) {
+    if (this.stellarService?.isConfigured?.('verifierRegistry')) {
       try {
         const stakeStroops = BigInt(Math.round(dto.stakeXlm * 10_000_000));
         await this.stellarService.callContract('verifierRegistry', 'register_verifier', [
@@ -107,7 +107,7 @@ export class VerifiersService {
     }
 
     let txHash: string | null = null;
-    if (this.stellarService?.isConfigured('attestation')) {
+    if (this.stellarService?.isConfigured?.('attestation')) {
       try {
         const activeVerifiers = await this.prisma.verifier.findMany({
           where: { status: 'ACTIVE' },
@@ -170,7 +170,7 @@ export class VerifiersService {
     const status = isApproved ? 'APPROVED' : record.status;
 
     let txHash = record.txHash;
-    if (this.stellarService?.isConfigured('attestation')) {
+    if (this.stellarService?.isConfigured?.('attestation')) {
       try {
         const callerScVal = this.stellarService.toAddressScVal(verifierId);
         const attIdScVal = this.stellarService.toU64ScVal(1);

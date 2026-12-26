@@ -1,34 +1,9 @@
-import { Body, Controller, Post, Request, UseGuards, BadRequestException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post, Request, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { IsIn, IsObject, IsString } from 'class-validator';
 import { xdr } from '@stellar/stellar-sdk';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PrepareTxDto, SubmitTxDto } from './dto/stellar-tx.dto';
 import { ContractAddresses, StellarService } from './stellar.service';
-
-const ALLOWED_CONTRACTS = [
-  'productRegistry',
-  'lifecycleTracker',
-  'attestation',
-  'greenTagCert',
-  'verifierRegistry',
-  'carbonOracle',
-] as const;
-
-export class PrepareTxDto {
-  @IsIn(ALLOWED_CONTRACTS)
-  contract!: keyof ContractAddresses;
-
-  @IsString()
-  method!: string;
-
-  @IsObject()
-  params!: Record<string, unknown>;
-}
-
-export class SubmitTxDto {
-  @IsString()
-  signedXdr!: string;
-}
 
 @ApiTags('Stellar Transactions')
 @Controller('stellar/tx')
@@ -38,8 +13,11 @@ export class StellarController {
   @Post('prepare')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Build & simulate an unsigned Soroban transaction for Freighter signing' })
-  async prepare(@Request() req: { user?: { sub?: string } }, @Body() dto: PrepareTxDto) {
+  @ApiOperation({ summary: 'Prepare unsigned Soroban tx for Freighter signing' })
+  async prepare(
+    @Request() req: { user?: { sub?: string } },
+    @Body() dto: PrepareTxDto,
+  ): Promise<{ unsignedXdr: string; contract: keyof ContractAddresses; method: string }> {
     const sourcePublicKey = req.user?.sub;
     if (!sourcePublicKey) {
       throw new BadRequestException('Authenticated Stellar public key is required');
@@ -60,7 +38,7 @@ export class StellarController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit a Freighter-signed Soroban transaction XDR' })
-  async submit(@Body() dto: SubmitTxDto) {
+  async submit(@Body() dto: SubmitTxDto): Promise<{ hash: string; status: string }> {
     return this.stellarService.submitSignedTransaction(dto.signedXdr);
   }
 
@@ -81,9 +59,7 @@ export class StellarController {
           batchNumber: String(params.batchNumber ?? ''),
           ipfsHash: String(params.ipfsHash ?? ''),
           productType: String(params.productType ?? 'General'),
-          materialList: Array.isArray(params.materialList)
-            ? params.materialList.map(String)
-            : [],
+          materialList: Array.isArray(params.materialList) ? params.materialList.map(String) : [],
           productionDate: Number(params.productionDate ?? Math.floor(Date.now() / 1000)),
           expiryDate: Number(params.expiryDate ?? 0),
         }),
@@ -122,6 +98,6 @@ export class StellarController {
       ];
     }
 
-    throw new BadRequestException(`Unsupported contract method for prepare: ${contract}.${method}`);
+    throw new BadRequestException(`Unsupported method: ${contract}.${method}`);
   }
 }

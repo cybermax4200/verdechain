@@ -31,6 +31,11 @@ describe('CertificatesService', () => {
   const mockStellar = {
     callContract: jest.fn(),
     simulateContract: jest.fn(),
+    isConfigured: jest.fn().mockReturnValue(true),
+    toAddressScVal: jest.fn(),
+    toU64ScVal: jest.fn(),
+    toEnumScVal: jest.fn(),
+    toStringScVal: jest.fn(),
   };
 
   const mockIpfs = {

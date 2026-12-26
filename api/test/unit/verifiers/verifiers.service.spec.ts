@@ -22,6 +22,12 @@ describe('VerifiersService', () => {
 
   const mockStellar = {
     callContract: jest.fn(),
+    isConfigured: jest.fn().mockReturnValue(true),
+    toAddressScVal: jest.fn(),
+    toStringScVal: jest.fn(),
+    toI128ScVal: jest.fn(),
+    toU64ScVal: jest.fn(),
+    toVecScVal: jest.fn(),
   };
 
   const mockStaking = {

@@ -83,7 +83,7 @@ export class CertificatesService {
     });
 
     let txHash: string | null = null;
-    if (this.stellarService?.isConfigured('greenTagCert')) {
+    if (this.stellarService?.isConfigured?.('greenTagCert')) {
       try {
         const issuerKey = dto.issuerId?.startsWith('G')
           ? dto.issuerId
@@ -166,7 +166,11 @@ export class CertificatesService {
       throw new BadRequestException('Certificate is not active');
     }
 
-    if (this.stellarService?.isConfigured('greenTagCert') && certificate.onChainId != null) {
+    if (
+      this.stellarService?.isConfigured?.('greenTagCert') &&
+      certificate.onChainId !== null &&
+      certificate.onChainId !== undefined
+    ) {
       try {
         const issuerKey = certificate.issuerId?.startsWith('G')
           ? certificate.issuerId
@@ -179,7 +183,7 @@ export class CertificatesService {
           ];
           await this.stellarService.callContract('greenTagCert', 'revoke_certificate', args);
         } else {
-          this.logger.warn('Skipping on-chain revoke: certificate issuerId is not a Stellar address');
+          this.logger.warn('Skipping on-chain revoke: issuerId is not a Stellar address');
         }
       } catch (error) {
         this.logger.warn(
