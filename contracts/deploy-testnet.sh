@@ -145,20 +145,50 @@ for name in "ProductRegistry" "LifecycleTracker" "CarbonOracle" \
   DEPLOYED[$name]="$contract_id"
 done
 
-# ── Step 4: Initialize contracts ───────────────────────────────────────────
+# ── Step 4: Initialize & wire contracts ───────────────────────────────────
 echo ""
-echo "[4/7] Initializing contracts..."
+echo "[4/7] Initializing and wiring contracts..."
 
-info "Initializing ProductRegistry..."
-soroban contract invoke \
-  --id "${DEPLOYED[ProductRegistry]}" \
-  --source "$ADMIN_SECRET" \
-  --rpc-url "$RPC_URL" \
-  --network-passphrase "$NETWORK_PASSPHRASE" \
-  -- initialize \
-  --admin "$ADMIN_PUBKEY" 2>/dev/null || info "  (init may not be needed)"
+invoke_admin() {
+  local contract_id="$1"
+  shift
+  soroban contract invoke \
+    --id "$contract_id" \
+    --source "$ADMIN_SECRET" \
+    --rpc-url "$RPC_URL" \
+    --network-passphrase "$NETWORK_PASSPHRASE" \
+    -- "$@"
+}
 
-ok "Contracts deployed and initialized"
+STAKE_TOKEN_ID="${STAKE_TOKEN_ID:-$(soroban contract id asset --asset native --rpc-url "$RPC_URL" --network-passphrase "$NETWORK_PASSPHRASE" 2>/dev/null || echo "")}"
+if [ -z "$STAKE_TOKEN_ID" ]; then
+  err "Could not resolve native XLM SAC token ID; set STAKE_TOKEN_ID explicitly"
+fi
+info "Using SAC stake token: $STAKE_TOKEN_ID"
+
+info "Initializing CarbonOracle..."
+invoke_admin "${DEPLOYED[CarbonOracle]}" initialize --admin "$ADMIN_PUBKEY"
+
+info "Initializing VerifierRegistry with SAC stake token..."
+invoke_admin "${DEPLOYED[VerifierRegistry]}" initialize --admin "$ADMIN_PUBKEY" --stake_token "$STAKE_TOKEN_ID"
+invoke_admin "${DEPLOYED[VerifierRegistry]}" set_attestation_contract --admin "$ADMIN_PUBKEY" --attestation_contract "${DEPLOYED[Attestation]}"
+
+info "Initializing & wiring LifecycleTracker..."
+invoke_admin "${DEPLOYED[LifecycleTracker]}" initialize --admin "$ADMIN_PUBKEY"
+invoke_admin "${DEPLOYED[LifecycleTracker]}" set_carbon_oracle --admin "$ADMIN_PUBKEY" --oracle "${DEPLOYED[CarbonOracle]}"
+invoke_admin "${DEPLOYED[LifecycleTracker]}" set_product_registry --admin "$ADMIN_PUBKEY" --registry "${DEPLOYED[ProductRegistry]}"
+
+info "Initializing & wiring Attestation..."
+invoke_admin "${DEPLOYED[Attestation]}" initialize --admin "$ADMIN_PUBKEY"
+invoke_admin "${DEPLOYED[Attestation]}" set_product_registry --admin "$ADMIN_PUBKEY" --registry "${DEPLOYED[ProductRegistry]}"
+invoke_admin "${DEPLOYED[Attestation]}" set_verifier_registry --admin "$ADMIN_PUBKEY" --registry "${DEPLOYED[VerifierRegistry]}"
+
+info "Initializing & wiring GreenTagCert..."
+invoke_admin "${DEPLOYED[GreenTagCert]}" initialize --admin "$ADMIN_PUBKEY"
+invoke_admin "${DEPLOYED[GreenTagCert]}" set_product_registry --admin "$ADMIN_PUBKEY" --registry "${DEPLOYED[ProductRegistry]}"
+invoke_admin "${DEPLOYED[GreenTagCert]}" set_attestation_contract --admin "$ADMIN_PUBKEY" --attestation "${DEPLOYED[Attestation]}"
+
+ok "Contracts deployed, initialized, and wired"
 
 # ── Step 5: Write deployment addresses ──────────────────────────────────────
 echo ""
