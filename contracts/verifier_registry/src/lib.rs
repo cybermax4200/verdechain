@@ -91,6 +91,13 @@ impl VerifierRegistryContract {
         get_verifier_by_address(&env, &address)
     }
 
+    pub fn is_verifier_active(env: Env, address: Address) -> bool {
+        match get_verifier_by_address(&env, &address) {
+            Ok(record) => record.status == shared::types::VerifierStatus::Active,
+            Err(_) => false,
+        }
+    }
+
     pub fn get_verifier_stake(env: Env, verifier_id: u64) -> StakeRecord {
         get_stake(&env, verifier_id)
     }

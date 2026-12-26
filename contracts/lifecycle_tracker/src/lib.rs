@@ -8,7 +8,9 @@ pub mod types;
 
 use soroban_sdk::{contract, contractimpl, Address, Env, Map, Vec};
 
-use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_admin};
+use shared::auth::{
+    check_product_active, get_admin as get_stored_admin, init_admin, require_stored_admin,
+};
 use shared::errors::Error;
 use shared::types::LifecycleStage;
 
@@ -43,6 +45,10 @@ impl LifecycleTrackerContract {
     ) -> Result<u64, Error> {
         caller.require_auth();
         validate_event_data(&data)?;
+
+        if let Some(registry) = LifecycleStore::product_registry(&env) {
+            check_product_active(&env, &registry, product_id)?;
+        }
 
         let events = LifecycleStore::events_for_product(&env, product_id);
         validate_stage_sequence(&env, product_id, &data.stage, &events)?;
@@ -180,6 +186,10 @@ impl LifecycleTrackerContract {
     ) -> Result<u64, Error> {
         caller.require_auth();
 
+        if let Some(registry) = LifecycleStore::product_registry(&env) {
+            check_product_active(&env, &registry, product_id)?;
+        }
+
         let mut count: u64 = 0;
         let timestamp = env.ledger().timestamp();
 
@@ -254,6 +264,12 @@ impl LifecycleTrackerContract {
     pub fn set_carbon_oracle(env: Env, admin: Address, oracle: Address) -> Result<(), Error> {
         require_stored_admin(&env, &admin)?;
         LifecycleStore::set_carbon_oracle(&env, &oracle);
+        Ok(())
+    }
+
+    pub fn set_product_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        LifecycleStore::set_product_registry(&env, &registry);
         Ok(())
     }
 }

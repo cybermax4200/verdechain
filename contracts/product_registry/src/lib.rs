@@ -117,6 +117,12 @@ impl ProductRegistryContract {
         ProductsStore::product(&env, product_id).ok_or(Error::ProductNotFound)
     }
 
+    pub fn is_product_active(env: Env, product_id: u64) -> bool {
+        ProductsStore::product(&env, product_id)
+            .map(|p| p.status == ProductStatus::Active)
+            .unwrap_or(false)
+    }
+
     pub fn get_owner(env: Env, product_id: u64) -> Result<soroban_sdk::Address, Error> {
         let product = ProductsStore::product(&env, product_id)
             .ok_or(Error::ProductNotFound)?;

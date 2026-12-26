@@ -1,4 +1,4 @@
-use soroban_sdk::{symbol_short, Address, Env, Symbol};
+use soroban_sdk::{symbol_short, vec, Address, Env, IntoVal, Symbol};
 
 use crate::errors::Error;
 
@@ -29,6 +29,16 @@ pub fn require_stored_admin(env: &Env, caller: &Address) -> Result<(), Error> {
         return Err(Error::Unauthorized);
     }
     caller.require_auth();
+    Ok(())
+}
+
+/// Checks via cross-contract call that `product_id` exists and is `Active` in `ProductRegistry`.
+pub fn check_product_active(env: &Env, registry: &Address, product_id: u64) -> Result<(), Error> {
+    let args = vec![env, product_id.into_val(env)];
+    let active: bool = env.invoke_contract(registry, &Symbol::new(env, "is_product_active"), args);
+    if !active {
+        return Err(Error::ProductNotActive);
+    }
     Ok(())
 }
 

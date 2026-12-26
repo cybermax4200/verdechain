@@ -4,18 +4,42 @@ pub mod templates;
 pub mod types;
 pub mod verification;
 
-use soroban_sdk::{contract, contractimpl, Address, Env, String, Vec};
+use soroban_sdk::{contract, contractimpl, symbol_short, vec as svec, Address, Env, IntoVal, String, Symbol, Vec};
 
+use shared::auth::{check_product_active, init_admin, require_stored_admin};
 use shared::errors::Error;
 use shared::types::CertType;
 
 use crate::types::CertificateRecord;
+
+const PRODUCT_REG_KEY: Symbol = symbol_short!("prod_reg");
+const ATTESTATION_KEY: Symbol = symbol_short!("att_ctr");
 
 #[contract]
 pub struct GreenTagCertContract;
 
 #[contractimpl]
 impl GreenTagCertContract {
+    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)
+    }
+
+    pub fn set_product_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        env.storage().instance().set(&PRODUCT_REG_KEY, &registry);
+        Ok(())
+    }
+
+    pub fn set_attestation_contract(
+        env: Env,
+        admin: Address,
+        attestation: Address,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        env.storage().instance().set(&ATTESTATION_KEY, &attestation);
+        Ok(())
+    }
+
     pub fn issue_certificate(
         env: Env,
         issuer: Address,
@@ -32,6 +56,21 @@ impl GreenTagCertContract {
         }
         if expires_at != 0 && expires_at <= env.ledger().timestamp() {
             return Err(Error::InvalidCertificateData);
+        }
+
+        if let Some(registry) = env.storage().instance().get::<Symbol, Address>(&PRODUCT_REG_KEY) {
+            check_product_active(&env, &registry, product_id)?;
+        }
+
+        if let Some(att_ctr) = env.storage().instance().get::<Symbol, Address>(&ATTESTATION_KEY) {
+            let approved: bool = env.invoke_contract(
+                &att_ctr,
+                &Symbol::new(&env, "has_approved_attestation"),
+                svec![&env, product_id.into_val(&env)],
+            );
+            if !approved {
+                return Err(Error::QuorumNotReached);
+            }
         }
 
         let id = Self::next_certificate_id(&env);

@@ -13,3 +13,7 @@ doctest = false
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
+product_registry = { path = "../product_registry" }
+verifier_registry = { path = "../verifier_registry" }
+attestation = { path = "../attestation" }
+lifecycle_tracker = { path = "../lifecycle_tracker" }

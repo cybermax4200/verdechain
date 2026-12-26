@@ -4,11 +4,15 @@ pub mod dissent;
 pub mod escalation;
 pub mod types;
 
-use soroban_sdk::{contract, contractimpl, Address, Env, String, Vec};
+use soroban_sdk::{contract, contractimpl, symbol_short, vec as svec, Address, Env, IntoVal, String, Symbol, Vec};
 
+use shared::auth::{check_product_active, init_admin, require_stored_admin};
 use shared::constants::ATTESTATION_QUORUM;
 use shared::errors::Error;
 use shared::types::AttestationStatus;
+
+const PRODUCT_REG_KEY: Symbol = symbol_short!("prod_reg");
+const VERIFIER_REG_KEY: Symbol = symbol_short!("ver_reg");
 
 use crate::dissent::record_dissent;
 use crate::escalation::{escalate_verifiers, BASE_QUORUM};
@@ -19,6 +23,22 @@ pub struct AttestationContract;
 
 #[contractimpl]
 impl AttestationContract {
+    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)
+    }
+
+    pub fn set_product_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        env.storage().instance().set(&PRODUCT_REG_KEY, &registry);
+        Ok(())
+    }
+
+    pub fn set_verifier_registry(env: Env, admin: Address, registry: Address) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        env.storage().instance().set(&VERIFIER_REG_KEY, &registry);
+        Ok(())
+    }
+
     pub fn submit_for_attestation(
         env: Env,
         submitter: Address,
@@ -34,6 +54,23 @@ impl AttestationContract {
 
         if evidence_ipfs_hash.is_empty() {
             return Err(Error::InvalidInput);
+        }
+
+        if let Some(registry) = env.storage().instance().get::<Symbol, Address>(&PRODUCT_REG_KEY) {
+            check_product_active(&env, &registry, product_id)?;
+        }
+
+        if let Some(v_registry) = env.storage().instance().get::<Symbol, Address>(&VERIFIER_REG_KEY) {
+            for v in verifiers.iter() {
+                let active: bool = env.invoke_contract(
+                    &v_registry,
+                    &Symbol::new(&env, "is_verifier_active"),
+                    svec![&env, v.into_val(&env)],
+                );
+                if !active {
+                    return Err(Error::VerifierNotActive);
+                }
+            }
         }
 
         let id = Self::next_attestation_id(&env);
@@ -222,6 +259,19 @@ impl AttestationContract {
             }
         }
         results
+    }
+
+    pub fn has_approved_attestation(env: Env, product_id: u64) -> bool {
+        let index = Self::product_attestations(&env);
+        let ids = index.get(product_id).unwrap_or(Vec::new(&env));
+        for id in ids.iter() {
+            if let Some(record) = Self::load_attestation(&env, id) {
+                if record.status == AttestationStatus::Approved {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     pub fn get_pending_for_verifier(

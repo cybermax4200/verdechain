@@ -73,6 +73,14 @@ impl LifecycleStore {
         env.storage().instance().set(&"carbon_oracle", address);
     }
 
+    pub fn product_registry(env: &Env) -> Option<Address> {
+        env.storage().instance().get(&"product_registry")
+    }
+
+    pub fn set_product_registry(env: &Env, address: &Address) {
+        env.storage().instance().set(&"product_registry", address);
+    }
+
     pub fn events_for_product(env: &Env, product_id: u64) -> Vec<LifecycleEvent> {
         let map = Self::product_event_ids(env);
         let ids = map.get(product_id).unwrap_or(Vec::new(env));
