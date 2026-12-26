@@ -1,10 +1,29 @@
-use soroban_sdk::{Address, Env, Map};
+use soroban_sdk::{symbol_short, token, Address, Env, Map, Symbol};
 
 use shared::constants::{MIN_STAKE, STAKE_LOCK_PERIOD};
 use shared::errors::Error;
 use shared::types::VerifierStatus;
 
+use crate::insurance;
 use crate::types::{StakeRecord, VerifierRecord};
+
+const STAKE_TOKEN_KEY: Symbol = symbol_short!("stk_tok");
+
+fn transfer_stake_in(env: &Env, from: &Address, amount: i128) -> Result<(), Error> {
+    if let Some(token_addr) = env.storage().instance().get::<Symbol, Address>(&STAKE_TOKEN_KEY) {
+        token::Client::new(env, &token_addr).transfer(from, &env.current_contract_address(), &amount);
+    }
+    Ok(())
+}
+
+fn transfer_stake_out(env: &Env, to: &Address, amount: i128) -> Result<(), Error> {
+    if amount > 0 {
+        if let Some(token_addr) = env.storage().instance().get::<Symbol, Address>(&STAKE_TOKEN_KEY) {
+            token::Client::new(env, &token_addr).transfer(&env.current_contract_address(), to, &amount);
+        }
+    }
+    Ok(())
+}
 
 pub fn register_verifier(
     env: &Env,
@@ -25,6 +44,8 @@ pub fn register_verifier(
     if by_address.contains_key(verifier.clone()) {
         return Err(Error::VerifierAlreadyRegistered);
     }
+
+    transfer_stake_in(env, verifier, initial_stake)?;
 
     let id = next_verifier_id(env);
     let record = VerifierRecord {
@@ -77,6 +98,8 @@ pub fn add_stake(env: &Env, verifier: &Address, amount: i128) -> Result<(), Erro
     if record.status != VerifierStatus::Active && record.status != VerifierStatus::Inactive {
         return Err(Error::VerifierNotActive);
     }
+
+    transfer_stake_in(env, verifier, amount)?;
 
     let mut stakes = get_all_stakes_map(env);
     let mut stake = stakes.get(id).unwrap_or(StakeRecord {
@@ -169,6 +192,8 @@ pub fn complete_stake_withdrawal(
     stakes.set(id, stake.clone());
     set_stakes(env, &stakes);
 
+    transfer_stake_out(env, verifier, excess)?;
+
     env.events().publish(
         (soroban_sdk::Symbol::new(env, "withdrawal_completed"),),
         (id, verifier.clone(), excess),
@@ -249,6 +274,7 @@ pub fn slash_verifier(env: &Env, verifier_id: u64, amount: i128) -> Result<(), E
         stake.amount -= amount;
         stakes.set(verifier_id, stake);
         set_stakes(env, &stakes);
+        insurance::contribute_to_pool(env, amount);
     }
 
     env.events().publish(

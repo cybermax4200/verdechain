@@ -11,6 +11,7 @@ use shared::auth::{get_admin as get_stored_admin, init_admin, require_stored_adm
 use shared::errors::Error;
 
 const ATTESTATION_CONTRACT_KEY: Symbol = symbol_short!("att_ctr");
+const STAKE_TOKEN_KEY: Symbol = symbol_short!("stk_tok");
 
 use crate::staking::{
     add_stake, complete_stake_withdrawal, get_all_verifiers, get_stake, get_verifier_by_address,
@@ -23,12 +24,21 @@ pub struct VerifierRegistryContract;
 
 #[contractimpl]
 impl VerifierRegistryContract {
-    pub fn initialize(env: Env, admin: Address) -> Result<(), Error> {
-        init_admin(&env, &admin)
+    pub fn initialize(env: Env, admin: Address, stake_token: Address) -> Result<(), Error> {
+        init_admin(&env, &admin)?;
+        env.storage().instance().set(&STAKE_TOKEN_KEY, &stake_token);
+        Ok(())
     }
 
     pub fn get_admin(env: Env) -> Result<Address, Error> {
         get_stored_admin(&env)
+    }
+
+    pub fn get_stake_token(env: Env) -> Result<Address, Error> {
+        env.storage()
+            .instance()
+            .get(&STAKE_TOKEN_KEY)
+            .ok_or(Error::NotFound)
     }
 
     pub fn set_attestation_contract(
@@ -134,6 +144,32 @@ impl VerifierRegistryContract {
 
     pub fn get_insurance_pool(env: Env) -> InsurancePool {
         insurance::get_pool_details(&env)
+    }
+
+    pub fn claim_insurance(
+        env: Env,
+        admin: Address,
+        recipient: Address,
+        amount: i128,
+    ) -> Result<(), Error> {
+        require_stored_admin(&env, &admin)?;
+        if amount <= 0 {
+            return Err(Error::InvalidInput);
+        }
+        if !insurance::claim_from_pool(&env, amount) {
+            return Err(Error::InsufficientStake);
+        }
+        let token_addr: Address = env
+            .storage()
+            .instance()
+            .get(&STAKE_TOKEN_KEY)
+            .ok_or(Error::NotFound)?;
+        soroban_sdk::token::Client::new(&env, &token_addr).transfer(
+            &env.current_contract_address(),
+            &recipient,
+            &amount,
+        );
+        Ok(())
     }
 }
 

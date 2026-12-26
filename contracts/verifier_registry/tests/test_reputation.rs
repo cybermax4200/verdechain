@@ -15,10 +15,15 @@ fn setup_with_verifier() -> (Env, VerifierRegistryContractClient<'static>, u64, 
 
     let verifier = Address::generate(&env);
     let admin = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let token_id = sac.address();
+    let token_admin_client = soroban_sdk::token::StellarAssetClient::new(&env, &token_id);
+    token_admin_client.mint(&verifier, &100_000_000_000);
 
     let contract_id = env.register_contract(None, VerifierRegistryContract);
     let client = VerifierRegistryContractClient::new(&env, &contract_id);
-    client.initialize(&admin);
+    client.initialize(&admin, &token_id);
 
     let name = String::from_str(&env, "Reputable Verifier");
     let stake: i128 = 10_000_000_000;
@@ -81,10 +86,16 @@ fn test_verifier_rankings() {
 
     let verifier2 = Address::generate(&env);
     let admin2 = Address::generate(&env);
+    let token_admin = Address::generate(&env);
+    let sac = env.register_stellar_asset_contract_v2(token_admin);
+    let token_id = sac.address();
+    let token_admin_client = soroban_sdk::token::StellarAssetClient::new(&env, &token_id);
+    token_admin_client.mint(&_verifier, &100_000_000_000);
+    token_admin_client.mint(&verifier2, &100_000_000_000);
 
     let contract_id = env.register_contract(None, VerifierRegistryContract);
     let client = VerifierRegistryContractClient::new(&env, &contract_id);
-    client.initialize(&admin);
+    client.initialize(&admin, &token_id);
 
     let id1 = client.register_verifier(
         &_verifier,
