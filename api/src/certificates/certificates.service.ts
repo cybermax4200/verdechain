@@ -136,14 +136,19 @@ export class CertificatesService {
     }
 
     let onChainValid = true;
-    try {
-      const numericId = parseInt(certificate.id.replace(/\D/g, '').slice(0, 8), 10) || 1;
-      const args = this.stellarService?.toU64ScVal
-        ? [this.stellarService.toU64ScVal(numericId)]
-        : [];
-      await this.stellarService.simulateContract('greenTagCert', 'verify_certificate', args);
-    } catch {
-      onChainValid = false;
+    if (
+      this.stellarService?.isConfigured?.('greenTagCert') &&
+      certificate.onChainId !== null &&
+      certificate.onChainId !== undefined
+    ) {
+      try {
+        const args = this.stellarService.toU64ScVal
+          ? [this.stellarService.toU64ScVal(certificate.onChainId)]
+          : [];
+        await this.stellarService.simulateContract('greenTagCert', 'verify_certificate', args);
+      } catch {
+        onChainValid = false;
+      }
     }
 
     const ipfsValid = certificate.ipfsHash ? await this.verifyIpfsHash(certificate.ipfsHash) : true;

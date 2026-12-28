@@ -4,8 +4,10 @@ import {
   OnModuleInit,
   OnApplicationBootstrap,
   OnApplicationShutdown,
+  Optional,
 } from '@nestjs/common';
 import { HorizonClientService } from '../stellar/horizon-client';
+import { ContractAddresses, StellarService } from '../stellar/stellar.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProductProcessor, ProductEvent } from './processors/product-processor';
 import { LifecycleProcessor, LifecycleEvent } from './processors/lifecycle-processor';
@@ -36,6 +38,7 @@ export class IndexerService implements OnModuleInit, OnApplicationBootstrap, OnA
     private readonly attestationProcessor: AttestationProcessor,
     private readonly certificateProcessor: CertificateProcessor,
     private readonly verifierProcessor: VerifierProcessor,
+    @Optional() private readonly stellarService?: StellarService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -101,6 +104,41 @@ export class IndexerService implements OnModuleInit, OnApplicationBootstrap, OnA
     if (transactions.records.length > 0 && this.currentCursor !== null) {
       await this.saveLastProcessedLedger(this.currentCursor);
     }
+
+    await this.pollContractEvents();
+  }
+
+  async pollContractEvents(startLedger?: number): Promise<number> {
+    if (!this.stellarService) {
+      return 0;
+    }
+
+    const contracts: (keyof ContractAddresses)[] = [
+      'productRegistry',
+      'lifecycleTracker',
+      'attestation',
+      'greenTagCert',
+      'verifierRegistry',
+    ];
+
+    let total = 0;
+    for (const contract of contracts) {
+      if (!this.stellarService.isConfigured?.(contract)) {
+        continue;
+      }
+      try {
+        const events = await this.stellarService.getContractEvents(contract, startLedger);
+        total += events.length;
+        for (const ev of events) {
+          this.logger.debug(`Ingested Soroban event from ${contract}: ${ev.id}`);
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Soroban getEvents failed for ${contract}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+    return total;
   }
 
   private async processTransaction(tx: {

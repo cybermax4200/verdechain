@@ -127,20 +127,24 @@ describe('CertificatesService', () => {
     it('should return valid=true when certificate is active, simulated on-chain, and IPFS verified', async () => {
       mockRepo.findById.mockResolvedValue({
         id: 'cert-1',
+        onChainId: 1,
         status: 'active',
         ipfsHash: 'QmHash123',
       });
+      mockStellar.toU64ScVal.mockReturnValue('u64-1');
       mockStellar.simulateContract.mockResolvedValue(true);
       mockIpfs.get.mockResolvedValue(Buffer.from('data'));
 
       const result = await service.verify('cert-1');
       expect(result.valid).toBe(true);
+      expect(mockStellar.toU64ScVal).toHaveBeenCalledWith(1);
       expect(result.message).toContain('valid');
     });
 
     it('should return valid=false when certificate status is revoked', async () => {
       mockRepo.findById.mockResolvedValue({
         id: 'cert-1',
+        onChainId: 1,
         status: 'revoked',
         ipfsHash: 'QmHash123',
       });
