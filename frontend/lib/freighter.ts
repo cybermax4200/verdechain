@@ -83,3 +83,25 @@ export async function loginWithFreighter(
   }
   return { publicKey };
 }
+
+export async function prepareSignAndSubmitTransaction(
+  requestFn: (config: any) => Promise<any>,
+  payload: {
+    contract: string;
+    method: string;
+    params: Record<string, unknown>;
+  },
+  networkPassphrase = Networks.TESTNET,
+): Promise<{ hash: string; status: string }> {
+  const prepared = await requestFn({
+    method: 'POST',
+    url: '/stellar/tx/prepare',
+    data: payload,
+  });
+  const signedXdr = await signFreighterTransaction(prepared.unsignedXdr, networkPassphrase);
+  return requestFn({
+    method: 'POST',
+    url: '/stellar/tx/submit',
+    data: { signedXdr },
+  });
+}

@@ -73,4 +73,35 @@ export class VerdeChainClient {
     this.setAuthToken(jwt);
     return jwt;
   }
+
+  async prepareTransaction(
+    contract: string,
+    method: string,
+    params: Record<string, unknown>,
+  ): Promise<{ unsignedXdr: string; contract: string; method: string }> {
+    return this.request({
+      method: 'POST',
+      url: '/stellar/tx/prepare',
+      data: { contract, method, params },
+    });
+  }
+
+  async submitSignedTransaction(signedXdr: string): Promise<{ hash: string; status: string }> {
+    return this.request({
+      method: 'POST',
+      url: '/stellar/tx/submit',
+      data: { signedXdr },
+    });
+  }
+
+  async executeWithWallet(
+    contract: string,
+    method: string,
+    params: Record<string, unknown>,
+    signTxFn: (unsignedXdr: string) => Promise<string>,
+  ): Promise<{ hash: string; status: string }> {
+    const { unsignedXdr } = await this.prepareTransaction(contract, method, params);
+    const signedXdr = await signTxFn(unsignedXdr);
+    return this.submitSignedTransaction(signedXdr);
+  }
 }
