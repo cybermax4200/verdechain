@@ -48,13 +48,13 @@ pub enum ProductStatus {
 
 ## Entry Points
 
-| Method                                     | Auth           | Description                                                |
-| ------------------------------------------ | -------------- | ---------------------------------------------------------- |
-| `register_product(manufacturer, metadata)` | `manufacturer` | Registers a new product and returns its sequential `u64`   |
-| `transfer_product(caller, id, new_owner)`  | `caller`       | Transfers ownership of an active product                   |
-| `recall_product(caller, id, reason)`       | `caller`       | Marks a product as `Recalled` (owner only)                 |
-| `get_product(product_id)`                  | Read-only      | Returns the `Product` record                               |
-| `is_product_active(product_id)`            | Read-only      | Returns `true` if product exists and is `Active`           |
-| `get_owner(product_id)`                    | Read-only      | Returns the current owner `Address`                        |
-| `get_products_by_owner(owner)`             | Read-only      | Returns all `Product` records owned by `owner`             |
-| `total_products()`                         | Read-only      | Returns total registered products                          |
+| Method                                     | Auth           | Description                                              |
+| ------------------------------------------ | -------------- | -------------------------------------------------------- |
+| `register_product(manufacturer, metadata)` | `manufacturer` | Registers a new product and returns its sequential `u64` |
+| `transfer_product(caller, id, new_owner)`  | `caller`       | Transfers ownership of an active product                 |
+| `recall_product(caller, id, reason)`       | `caller`       | Marks a product as `Recalled` (owner only)               |
+| `get_product(product_id)`                  | Read-only      | Returns the `Product` record                             |
+| `is_product_active(product_id)`            | Read-only      | Returns `true` if product exists and is `Active`         |
+| `get_owner(product_id)`                    | Read-only      | Returns the current owner `Address`                      |
+| `get_products_by_owner(owner)`             | Read-only      | Returns all `Product` records owned by `owner`           |
+| `total_products()`                         | Read-only      | Returns total registered products                        |
