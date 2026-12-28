@@ -2,7 +2,7 @@
 
 ## Overview
 
-The ProductRegistry contract manages the lifecycle of product registration on the Stellar Soroban network. It provides tamper-proof ownership tracking, transfer capabilities, and recall functionality.
+The `ProductRegistry` contract manages product registration, ownership transfers, recalls, and active-status lookups on Stellar Soroban. Individual `Product` records and owner indexes are stored in persistent storage with automatic TTL extension.
 
 ## Data Structures
 
@@ -10,12 +10,28 @@ The ProductRegistry contract manages the lifecycle of product registration on th
 
 ```rust
 pub struct ProductMetadata {
-    pub product_id: u64,
+    pub name: String,
+    pub description: String,
     pub manufacturer: Address,
+    pub origin: String,
+    pub batch_number: String,
+    pub ipfs_hash: String,
+    pub product_type: String,
+    pub material_list: Vec<String>,
+    pub production_date: u64,
+    pub expiry_date: u64,
+}
+```
+
+### Product
+
+```rust
+pub struct Product {
+    pub id: u64,
+    pub metadata: ProductMetadata,
     pub owner: Address,
-    pub ipfs_hash: BytesN<32>,
     pub status: ProductStatus,
-    pub registered_at: u64,
+    pub created_at: u64,
     pub updated_at: u64,
 }
 ```
@@ -25,81 +41,20 @@ pub struct ProductMetadata {
 ```rust
 pub enum ProductStatus {
     Active,
-    Transferred,
     Recalled,
-    Retired,
+    Discontinued,
 }
 ```
 
 ## Entry Points
 
-### register_product
-
-Registers a new product on-chain.
-
-| Parameter      | Type              | Description                    |
-| -------------- | ----------------- | ------------------------------ |
-| `manufacturer` | `Address`         | Manufacturer's Stellar address |
-| `owner`        | `Address`         | Initial owner address          |
-| `ipfs_hash`    | `BytesN<32>`      | SHA-256 hash of IPFS metadata  |
-| `metadata`     | `ProductMetadata` | Product details                |
-
-**Events emitted:** `ProductRegistered { product_id, manufacturer, ipfs_hash }`
-
-### transfer_product
-
-Transfers product ownership to a new address.
-
-| Parameter    | Type      | Description        |
-| ------------ | --------- | ------------------ |
-| `product_id` | `u64`     | Product identifier |
-| `from`       | `Address` | Current owner      |
-| `to`         | `Address` | New owner address  |
-
-**Events emitted:** `ProductTransferred { product_id, from, to, timestamp }`
-
-### recall_product
-
-Recalls a product (manufacturer or authorized entity only).
-
-| Parameter    | Type     | Description        |
-| ------------ | -------- | ------------------ |
-| `product_id` | `u64`    | Product identifier |
-| `reason`     | `String` | Recall reason      |
-
-**Events emitted:** `ProductRecalled { product_id, reason, timestamp }`
-
-### get_product
-
-Returns product metadata by ID.
-
-### get_products_by_owner
-
-Returns all product IDs owned by an address.
-
-### total_products
-
-Returns the total number of registered products.
-
-## Error Codes
-
-| Code | Error                  | Description                           |
-| ---- | ---------------------- | ------------------------------------- |
-| 200  | `NotAuthorized`        | Caller is not the owner or authorized |
-| 201  | `ProductNotFound`      | No product with the given ID          |
-| 202  | `ProductAlreadyExists` | Duplicate product registration        |
-| 203  | `InvalidMetadata`      | Metadata validation failed            |
-| 204  | `ProductNotActive`     | Product is not in Active status       |
-
-## Testing
-
-Unit tests cover:
-
-- Product registration (happy path, duplicate prevention, validation)
-- Product transfer (ownership change, unauthorized attempts)
-- Product recall (authorized vs. unauthorized)
-- Cross-contract integration with LifecycleTracker
-
-```bash
-cargo test -p product_registry
-```
+| Method                                     | Auth           | Description                                                |
+| ------------------------------------------ | -------------- | ---------------------------------------------------------- |
+| `register_product(manufacturer, metadata)` | `manufacturer` | Registers a new product and returns its sequential `u64`   |
+| `transfer_product(caller, id, new_owner)`  | `caller`       | Transfers ownership of an active product                   |
+| `recall_product(caller, id, reason)`       | `caller`       | Marks a product as `Recalled` (owner only)                 |
+| `get_product(product_id)`                  | Read-only      | Returns the `Product` record                               |
+| `is_product_active(product_id)`            | Read-only      | Returns `true` if product exists and is `Active`           |
+| `get_owner(product_id)`                    | Read-only      | Returns the current owner `Address`                        |
+| `get_products_by_owner(owner)`             | Read-only      | Returns all `Product` records owned by `owner`             |
+| `total_products()`                         | Read-only      | Returns total registered products                          |
