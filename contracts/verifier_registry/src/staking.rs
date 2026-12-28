@@ -1,6 +1,9 @@
-use soroban_sdk::{symbol_short, token, Address, Env, Map, Symbol};
+use soroban_sdk::{symbol_short, token, Address, Env, Symbol};
 
-use shared::constants::{MIN_STAKE, STAKE_LOCK_PERIOD};
+use shared::constants::{
+    INSTANCE_TTL_BUMP, INSTANCE_TTL_THRESHOLD, MIN_STAKE, PERSISTENT_TTL_BUMP,
+    PERSISTENT_TTL_THRESHOLD, STAKE_LOCK_PERIOD,
+};
 use shared::errors::Error;
 use shared::types::VerifierStatus;
 
@@ -8,6 +11,9 @@ use crate::insurance;
 use crate::types::{StakeRecord, VerifierRecord};
 
 const STAKE_TOKEN_KEY: Symbol = symbol_short!("stk_tok");
+const VERIFIER_PREFIX: Symbol = symbol_short!("ver");
+const STAKE_PREFIX: Symbol = symbol_short!("stk");
+const ADDR_PREFIX: Symbol = symbol_short!("v_addr");
 
 fn transfer_stake_in(env: &Env, from: &Address, amount: i128) -> Result<(), Error> {
     if let Some(token_addr) = env.storage().instance().get::<Symbol, Address>(&STAKE_TOKEN_KEY) {
@@ -40,8 +46,7 @@ pub fn register_verifier(
         return Err(Error::InvalidInput);
     }
 
-    let by_address = get_verifier_by_address_map(env);
-    if by_address.contains_key(verifier.clone()) {
+    if env.storage().persistent().has(&(ADDR_PREFIX, verifier.clone())) {
         return Err(Error::VerifierAlreadyRegistered);
     }
 
@@ -65,18 +70,9 @@ pub fn register_verifier(
         cooldown_start: 0,
     };
 
-    let mut verifiers = get_all_verifiers_map(env);
-    verifiers.set(id, record.clone());
-    set_verifiers(env, &verifiers);
-
-    let mut stakes = get_all_stakes_map(env);
-    stakes.set(id, stake);
-    set_stakes(env, &stakes);
-
-    let mut by_addr = by_address;
-    by_addr.set(verifier.clone(), id);
-    set_verifier_by_address(env, &by_addr);
-
+    set_verifier(env, id, &record);
+    set_stake(env, id, &stake);
+    set_verifier_id_by_address(env, verifier, id);
     set_next_verifier_id(env, id + 1);
 
     env.events().publish(
@@ -101,25 +97,15 @@ pub fn add_stake(env: &Env, verifier: &Address, amount: i128) -> Result<(), Erro
 
     transfer_stake_in(env, verifier, amount)?;
 
-    let mut stakes = get_all_stakes_map(env);
-    let mut stake = stakes.get(id).unwrap_or(StakeRecord {
-        amount: 0,
-        locked_until: 0,
-        withdrawal_requested_at: 0,
-        cooldown_start: 0,
-    });
-
+    let mut stake = get_stake(env, id);
     stake.amount += amount;
-    stakes.set(id, stake.clone());
-    set_stakes(env, &stakes);
+    set_stake(env, id, &stake);
 
     if record.status == VerifierStatus::Inactive {
-        let mut verifiers = get_all_verifiers_map(env);
         let mut updated = record;
         updated.status = VerifierStatus::Active;
         updated.last_active = env.ledger().timestamp();
-        verifiers.set(id, updated);
-        set_verifiers(env, &verifiers);
+        set_verifier(env, id, &updated);
     }
 
     env.events().publish(
@@ -140,8 +126,7 @@ pub fn request_stake_withdrawal(
     }
 
     let id = resolve_verifier_id(env, verifier)?;
-    let mut stakes = get_all_stakes_map(env);
-    let mut stake = stakes.get(id).ok_or(Error::VerifierNotFound)?;
+    let mut stake = load_stake(env, id).ok_or(Error::VerifierNotFound)?;
 
     if stake.amount < amount {
         return Err(Error::InsufficientStake);
@@ -157,8 +142,7 @@ pub fn request_stake_withdrawal(
 
     stake.withdrawal_requested_at = env.ledger().timestamp();
     stake.cooldown_start = env.ledger().timestamp();
-    stakes.set(id, stake.clone());
-    set_stakes(env, &stakes);
+    set_stake(env, id, &stake);
 
     env.events().publish(
         (soroban_sdk::Symbol::new(env, "withdrawal_requested"),),
@@ -168,13 +152,9 @@ pub fn request_stake_withdrawal(
     Ok(())
 }
 
-pub fn complete_stake_withdrawal(
-    env: &Env,
-    verifier: &Address,
-) -> Result<i128, Error> {
+pub fn complete_stake_withdrawal(env: &Env, verifier: &Address) -> Result<i128, Error> {
     let id = resolve_verifier_id(env, verifier)?;
-    let mut stakes = get_all_stakes_map(env);
-    let mut stake = stakes.get(id).ok_or(Error::VerifierNotFound)?;
+    let mut stake = load_stake(env, id).ok_or(Error::VerifierNotFound)?;
 
     if stake.withdrawal_requested_at == 0 {
         return Err(Error::StakeLocked);
@@ -189,8 +169,7 @@ pub fn complete_stake_withdrawal(
     stake.amount = MIN_STAKE;
     stake.withdrawal_requested_at = 0;
     stake.cooldown_start = 0;
-    stakes.set(id, stake.clone());
-    set_stakes(env, &stakes);
+    set_stake(env, id, &stake);
 
     transfer_stake_out(env, verifier, excess)?;
 
@@ -203,8 +182,7 @@ pub fn complete_stake_withdrawal(
 }
 
 pub fn get_stake(env: &Env, verifier_id: u64) -> StakeRecord {
-    let stakes = get_all_stakes_map(env);
-    stakes.get(verifier_id).unwrap_or(StakeRecord {
+    load_stake(env, verifier_id).unwrap_or(StakeRecord {
         amount: 0,
         locked_until: 0,
         withdrawal_requested_at: 0,
@@ -213,8 +191,7 @@ pub fn get_stake(env: &Env, verifier_id: u64) -> StakeRecord {
 }
 
 pub fn get_verifier_record(env: &Env, id: u64) -> Result<VerifierRecord, Error> {
-    let verifiers = get_all_verifiers_map(env);
-    verifiers.get(id).ok_or(Error::VerifierNotFound)
+    load_verifier(env, id).ok_or(Error::VerifierNotFound)
 }
 
 pub fn get_verifier_by_address(env: &Env, address: &Address) -> Result<VerifierRecord, Error> {
@@ -223,29 +200,27 @@ pub fn get_verifier_by_address(env: &Env, address: &Address) -> Result<VerifierR
 }
 
 pub fn get_all_verifiers(env: &Env) -> soroban_sdk::Vec<VerifierRecord> {
-    let verifiers = get_all_verifiers_map(env);
     let mut result = soroban_sdk::Vec::new(env);
-    for (_, record) in verifiers.iter() {
-        result.push_back(record);
+    let max_id = next_verifier_id(env);
+    for id in 1..max_id {
+        if let Some(record) = load_verifier(env, id) {
+            result.push_back(record);
+        }
     }
     result
 }
 
 pub fn update_last_active(env: &Env, verifier_id: u64) -> Result<(), Error> {
-    let mut verifiers = get_all_verifiers_map(env);
-    let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let mut record = load_verifier(env, verifier_id).ok_or(Error::VerifierNotFound)?;
     record.last_active = env.ledger().timestamp();
-    verifiers.set(verifier_id, record);
-    set_verifiers(env, &verifiers);
+    set_verifier(env, verifier_id, &record);
     Ok(())
 }
 
 pub fn suspend_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
-    let mut verifiers = get_all_verifiers_map(env);
-    let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let mut record = load_verifier(env, verifier_id).ok_or(Error::VerifierNotFound)?;
     record.status = VerifierStatus::Suspended;
-    verifiers.set(verifier_id, record);
-    set_verifiers(env, &verifiers);
+    set_verifier(env, verifier_id, &record);
 
     env.events().publish(
         (soroban_sdk::Symbol::new(env, "verifier_suspended"),),
@@ -256,16 +231,14 @@ pub fn suspend_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
 }
 
 pub fn reactivate_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
-    let mut verifiers = get_all_verifiers_map(env);
-    let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let mut record = load_verifier(env, verifier_id).ok_or(Error::VerifierNotFound)?;
     let stake = get_stake(env, verifier_id);
     if stake.amount < MIN_STAKE {
         return Err(Error::InsufficientStake);
     }
     record.status = VerifierStatus::Active;
     record.last_active = env.ledger().timestamp();
-    verifiers.set(verifier_id, record);
-    set_verifiers(env, &verifiers);
+    set_verifier(env, verifier_id, &record);
 
     env.events().publish(
         (soroban_sdk::Symbol::new(env, "verifier_reactivated"),),
@@ -276,24 +249,14 @@ pub fn reactivate_verifier(env: &Env, verifier_id: u64) -> Result<(), Error> {
 }
 
 pub fn slash_verifier(env: &Env, verifier_id: u64, amount: i128) -> Result<(), Error> {
-    let mut verifiers = get_all_verifiers_map(env);
-    let mut record = verifiers.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let mut record = load_verifier(env, verifier_id).ok_or(Error::VerifierNotFound)?;
     record.status = VerifierStatus::Slashed;
-    verifiers.set(verifier_id, record);
-    set_verifiers(env, &verifiers);
+    set_verifier(env, verifier_id, &record);
 
-    let mut stakes = get_all_stakes_map(env);
-    let mut stake = stakes.get(verifier_id).unwrap_or(StakeRecord {
-        amount: 0,
-        locked_until: 0,
-        withdrawal_requested_at: 0,
-        cooldown_start: 0,
-    });
-
+    let mut stake = get_stake(env, verifier_id);
     if amount > 0 && amount <= stake.amount {
         stake.amount -= amount;
-        stakes.set(verifier_id, stake);
-        set_stakes(env, &stakes);
+        set_stake(env, verifier_id, &stake);
         insurance::contribute_to_pool(env, amount);
     }
 
@@ -306,13 +269,17 @@ pub fn slash_verifier(env: &Env, verifier_id: u64, amount: i128) -> Result<(), E
 }
 
 pub fn resolve_verifier_id(env: &Env, address: &Address) -> Result<u64, Error> {
-    let by_address = get_verifier_by_address_map(env);
-    by_address.get(address.clone()).ok_or(Error::VerifierNotFound)
+    let key = (ADDR_PREFIX, address.clone());
+    let id = env.storage().persistent().get(&key).ok_or(Error::VerifierNotFound)?;
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
+    Ok(id)
 }
 
 // --- Storage helpers ---
 
-fn next_verifier_id(env: &Env) -> u64 {
+pub fn next_verifier_id(env: &Env) -> u64 {
     env.storage()
         .instance()
         .get(&"next_verifier_id")
@@ -321,37 +288,53 @@ fn next_verifier_id(env: &Env) -> u64 {
 
 fn set_next_verifier_id(env: &Env, id: u64) {
     env.storage().instance().set(&"next_verifier_id", &id);
-}
-
-fn get_all_verifiers_map(env: &Env) -> Map<u64, VerifierRecord> {
     env.storage()
         .instance()
-        .get(&"verifiers")
-        .unwrap_or(Map::new(env))
+        .extend_ttl(INSTANCE_TTL_THRESHOLD, INSTANCE_TTL_BUMP);
 }
 
-fn set_verifiers(env: &Env, map: &Map<u64, VerifierRecord>) {
-    env.storage().instance().set(&"verifiers", map);
+fn load_verifier(env: &Env, id: u64) -> Option<VerifierRecord> {
+    let key = (VERIFIER_PREFIX, id);
+    let item = env.storage().persistent().get(&key);
+    if item.is_some() {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
+    }
+    item
 }
 
-fn get_all_stakes_map(env: &Env) -> Map<u64, StakeRecord> {
+fn set_verifier(env: &Env, id: u64, record: &VerifierRecord) {
+    let key = (VERIFIER_PREFIX, id);
+    env.storage().persistent().set(&key, record);
     env.storage()
-        .instance()
-        .get(&"stakes")
-        .unwrap_or(Map::new(env))
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
 }
 
-fn set_stakes(env: &Env, map: &Map<u64, StakeRecord>) {
-    env.storage().instance().set(&"stakes", map);
+fn load_stake(env: &Env, id: u64) -> Option<StakeRecord> {
+    let key = (STAKE_PREFIX, id);
+    let item = env.storage().persistent().get(&key);
+    if item.is_some() {
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
+    }
+    item
 }
 
-fn get_verifier_by_address_map(env: &Env) -> Map<Address, u64> {
+fn set_stake(env: &Env, id: u64, stake: &StakeRecord) {
+    let key = (STAKE_PREFIX, id);
+    env.storage().persistent().set(&key, stake);
     env.storage()
-        .instance()
-        .get(&"verifier_by_address")
-        .unwrap_or(Map::new(env))
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
 }
 
-fn set_verifier_by_address(env: &Env, map: &Map<Address, u64>) {
-    env.storage().instance().set(&"verifier_by_address", map);
+fn set_verifier_id_by_address(env: &Env, address: &Address, id: u64) {
+    let key = (ADDR_PREFIX, address.clone());
+    env.storage().persistent().set(&key, &id);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, PERSISTENT_TTL_THRESHOLD, PERSISTENT_TTL_BUMP);
 }

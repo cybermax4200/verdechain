@@ -1,4 +1,4 @@
-use soroban_sdk::{Address, Env, Map};
+use soroban_sdk::{Address, Env};
 
 use shared::constants::REPUTATION_DECAY_INTERVAL;
 use shared::errors::Error;
@@ -147,34 +147,19 @@ pub fn get_or_compute_reputation(
     env: &Env,
     verifier_id: u64,
 ) -> Result<ReputationScore, Error> {
-    let verifiers_map: Map<u64, VerifierRecord> = env
-        .storage()
-        .instance()
-        .get(&"verifiers")
-        .unwrap_or(Map::new(env));
-    let record = verifiers_map.get(verifier_id).ok_or(Error::VerifierNotFound)?;
-
+    let record = crate::staking::get_verifier_record(env, verifier_id)?;
     let verifier = record.verifier.clone();
 
-    // Try to load existing score
-    let mut scores: Map<u64, ReputationScore> = env
-        .storage()
-        .instance()
-        .get(&"reputation_scores")
-        .unwrap_or(Map::new(env));
-
-    if let Some(score) = scores.get(verifier_id) {
+    if let Some(score) = load_score(env, verifier_id) {
         let decayed = apply_decay(env, &score, &record);
         if decayed != score {
-            scores.set(verifier_id, decayed.clone());
-            env.storage().instance().set(&"reputation_scores", &scores);
+            save_score(env, verifier_id, &decayed);
         }
         return Ok(decayed);
     }
 
     let score = compute_reputation(env, verifier_id, &verifier, &record, 0, 0, 0);
-    scores.set(verifier_id, score.clone());
-    env.storage().instance().set(&"reputation_scores", &scores);
+    save_score(env, verifier_id, &score);
     Ok(score)
 }
 
@@ -183,21 +168,10 @@ pub fn update_reputation(
     verifier_id: u64,
     attestation_successful: bool,
 ) -> Result<ReputationScore, Error> {
-    let verifiers_map: Map<u64, VerifierRecord> = env
-        .storage()
-        .instance()
-        .get(&"verifiers")
-        .unwrap_or(Map::new(env));
-    let record = verifiers_map.get(verifier_id).ok_or(Error::VerifierNotFound)?;
+    let record = crate::staking::get_verifier_record(env, verifier_id)?;
     let verifier = record.verifier.clone();
 
-    let mut scores: Map<u64, ReputationScore> = env
-        .storage()
-        .instance()
-        .get(&"reputation_scores")
-        .unwrap_or(Map::new(env));
-
-    let current = scores.get(verifier_id).unwrap_or(ReputationScore {
+    let current = load_score(env, verifier_id).unwrap_or(ReputationScore {
         verifier_id,
         accuracy_score: 0,
         timeliness_score: 0,
@@ -233,21 +207,40 @@ pub fn update_reputation(
         new_failed,
     );
 
-    scores.set(verifier_id, score.clone());
-    env.storage().instance().set(&"reputation_scores", &scores);
+    save_score(env, verifier_id, &score);
     Ok(score)
 }
 
 pub fn get_verifier_rankings(env: &Env) -> soroban_sdk::Vec<ReputationScore> {
-    let scores: Map<u64, ReputationScore> = env
-        .storage()
-        .instance()
-        .get(&"reputation_scores")
-        .unwrap_or(Map::new(env));
-
     let mut result = soroban_sdk::Vec::new(env);
-    for (_, score) in scores.iter() {
-        result.push_back(score);
+    let max_id = crate::staking::next_verifier_id(env);
+    for id in 1..max_id {
+        if let Some(score) = load_score(env, id) {
+            result.push_back(score);
+        }
     }
     result
+}
+
+fn load_score(env: &Env, verifier_id: u64) -> Option<ReputationScore> {
+    let key = (soroban_sdk::symbol_short!("rep"), verifier_id);
+    let item = env.storage().persistent().get(&key);
+    if item.is_some() {
+        env.storage().persistent().extend_ttl(
+            &key,
+            shared::constants::PERSISTENT_TTL_THRESHOLD,
+            shared::constants::PERSISTENT_TTL_BUMP,
+        );
+    }
+    item
+}
+
+fn save_score(env: &Env, verifier_id: u64, score: &ReputationScore) {
+    let key = (soroban_sdk::symbol_short!("rep"), verifier_id);
+    env.storage().persistent().set(&key, score);
+    env.storage().persistent().extend_ttl(
+        &key,
+        shared::constants::PERSISTENT_TTL_THRESHOLD,
+        shared::constants::PERSISTENT_TTL_BUMP,
+    );
 }

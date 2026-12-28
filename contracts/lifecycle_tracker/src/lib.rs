@@ -143,8 +143,7 @@ impl LifecycleTrackerContract {
     }
 
     pub fn get_event_count(env: Env, product_id: u64) -> u32 {
-        let map = LifecycleStore::product_event_ids(&env);
-        map.get(product_id).unwrap_or(Vec::new(&env)).len()
+        LifecycleStore::product_event_ids(&env, product_id).len()
     }
 
     pub fn get_emissions_summary(
