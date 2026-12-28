@@ -75,6 +75,9 @@ describe('VerifiersService', () => {
 
     it('should register verifier successfully even if stellar contract call fails', async () => {
       mockStaking.validateStake.mockReturnValue({ valid: true });
+      mockStellar.toAddressScVal.mockReturnValue('addr-scval');
+      mockStellar.toStringScVal.mockReturnValue('str-scval');
+      mockStellar.toI128ScVal.mockReturnValue('i128-scval');
       mockStellar.callContract.mockRejectedValue(new Error('Network offline'));
       mockPrisma.verifier.create.mockResolvedValue({
         id: 'ver-1',
@@ -91,9 +94,11 @@ describe('VerifiersService', () => {
         stakeXlm: 10000,
       });
 
+      expect(mockStellar.toI128ScVal).toHaveBeenCalledWith(BigInt(10000 * 10_000_000));
       expect(mockStellar.callContract).toHaveBeenCalledWith(
         'verifierRegistry',
         'register_verifier',
+        ['addr-scval', 'addr-scval', 'str-scval', 'i128-scval'],
       );
       expect(mockPrisma.verifier.create).toHaveBeenCalled();
       expect(result.id).toBe('ver-1');
