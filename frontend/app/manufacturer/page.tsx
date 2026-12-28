@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
+import { isFreighterInstalled, prepareSignAndSubmitTransaction } from '@/lib/freighter';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
@@ -75,11 +76,25 @@ export default function ManufacturerDashboard() {
     }
     setIsSubmitting(true);
     try {
+      let txHash: string | undefined;
+      if (walletAddress && (await isFreighterInstalled())) {
+        try {
+          const tx = await prepareSignAndSubmitTransaction((cfg) => api.request(cfg), {
+            contract: 'productRegistry',
+            method: 'register_product',
+            params: { ...formData },
+          });
+          txHash = tx.hash;
+        } catch (walletErr) {
+          console.warn('Freighter tx skipped, falling back to API:', walletErr);
+        }
+      }
       await api.request({
         method: 'POST',
         url: '/products',
         data: {
           ...formData,
+          ...(txHash ? { metadata: { txHash } } : {}),
           manufacturerPublicKey: walletAddress ?? 'GA7QYNF7SOWQ3GLR2ZGMH7G7Y4S5XZ7Y6S5XZ7Y6S5XZ',
         },
       });

@@ -4,9 +4,11 @@ import { useState, useEffect } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { api } from '@/lib/api';
+import { isFreighterInstalled, prepareSignAndSubmitTransaction } from '@/lib/freighter';
 
 interface Attestation {
   id: string;
+  onChainId?: number;
   productId: string;
   productName: string;
   manufacturer: string;
@@ -45,6 +47,23 @@ export default function VerifierDashboard() {
 
   const handleAction = async (id: string, action: 'approve' | 'reject') => {
     try {
+      const target = attestations.find((a) => a.id === id);
+      if (
+        action === 'approve' &&
+        walletAddress &&
+        target?.onChainId !== undefined &&
+        (await isFreighterInstalled())
+      ) {
+        try {
+          await prepareSignAndSubmitTransaction((cfg) => api.request(cfg), {
+            contract: 'attestation',
+            method: 'approve_attestation',
+            params: { attestationId: target.onChainId },
+          });
+        } catch (walletErr) {
+          console.warn('Freighter tx skipped, falling back to API:', walletErr);
+        }
+      }
       await api.request({
         method: 'POST',
         url: `/attestations/${id}/${action}`,
