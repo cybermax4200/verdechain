@@ -6,6 +6,7 @@ import {
   OnApplicationShutdown,
   Optional,
 } from '@nestjs/common';
+import { scValToNative, xdr } from '@stellar/stellar-sdk';
 import { HorizonClientService } from '../stellar/horizon-client';
 import { ContractAddresses, StellarService } from '../stellar/stellar.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -131,6 +132,7 @@ export class IndexerService implements OnModuleInit, OnApplicationBootstrap, OnA
         total += events.length;
         for (const ev of events) {
           this.logger.debug(`Ingested Soroban event from ${contract}: ${ev.id}`);
+          await this.backfillOnChainId(ev);
         }
       } catch (error) {
         this.logger.warn(
@@ -139,6 +141,49 @@ export class IndexerService implements OnModuleInit, OnApplicationBootstrap, OnA
       }
     }
     return total;
+  }
+
+  private async backfillOnChainId(ev: {
+    topic?: xdr.ScVal[];
+    value?: xdr.ScVal;
+    txHash?: string;
+  }): Promise<void> {
+    const firstTopic = ev.topic?.[0];
+    if (!firstTopic || !ev.value) {
+      return;
+    }
+    try {
+      const eventName = String(scValToNative(firstTopic));
+      const payload: unknown = scValToNative(ev.value);
+      if (!Array.isArray(payload) || payload.length === 0) {
+        return;
+      }
+      const onChainId = Number(payload[0]);
+      if (!Number.isSafeInteger(onChainId) || onChainId <= 0) {
+        return;
+      }
+
+      if (eventName === 'certificate_issued' && ev.txHash) {
+        await this.prisma.certificate.updateMany({
+          where: { txHash: ev.txHash },
+          data: { onChainId },
+        });
+      } else if (eventName === 'verifier_registered' && typeof payload[1] === 'string') {
+        await this.prisma.verifier.updateMany({
+          where: { publicKey: payload[1] },
+          data: { onChainId },
+        });
+      } else if (eventName === 'attestation_submitted' && ev.txHash) {
+        await this.prisma.attestationRecord.updateMany({
+          where: { txHash: ev.txHash },
+          data: { onChainId },
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Failed to decode Soroban event payload: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private async processTransaction(tx: {
